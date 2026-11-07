@@ -10,6 +10,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { ContextMenu } from '@/components/ui/ContextMenu'
 import { CommandPalette } from '@/components/ui/CommandPalette'
 import { PinLockDialog } from '@/components/notes/PinLockDialog'
+import { ShareModal } from '@/components/collaboration/ShareModal'
 
 export function AppLayout() {
   const { fetchInitialData, mobileView, setMobileView, createNote, isLoading, errorMessage } =
@@ -116,11 +117,12 @@ export function AppLayout() {
         </div>
       )}
 
-      {/* Modales globales: confirmación, menú contextual, paleta de comandos y bloqueo PIN */}
+      {/* Modales globales: confirmación, menú contextual, paleta de comandos, bloqueo PIN y colaboración */}
       <ConfirmModal />
       <ContextMenu />
       <CommandPalette />
       <PinLockDialog />
+      <ShareModal />
     </div>
   )
 }

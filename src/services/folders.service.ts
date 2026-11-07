@@ -1,13 +1,48 @@
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth.store'
-import type { Folder, CreateFolderInput, UpdateFolderInput } from '@/types/folder.types'
+import type {
+  Folder,
+  CreateFolderInput,
+  UpdateFolderInput,
+  Collaborator,
+  CollaboratorRole,
+} from '@/types/folder.types'
 
 const LOCAL_STORAGE_KEY = 'apuntes_folders_data'
 const LOCAL_META_KEY = 'apuntes_folders_meta'
+const SHARED_FOLDERS_KEY = 'apuntes_shared_folders'
 
 type FolderMeta = {
   icon?: string
   color?: string
+  is_shared?: boolean
+  shared_role?: CollaboratorRole
+  collaborators?: Collaborator[]
+  owner_email?: string
+}
+
+export function getSharedFoldersLocal(): Folder[] {
+  try {
+    const raw = localStorage.getItem(SHARED_FOLDERS_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveSharedFolderLocal(folder: Folder) {
+  try {
+    const list = getSharedFoldersLocal()
+    const idx = list.findIndex((f) => f.id === folder.id)
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...folder }
+    } else {
+      list.push(folder)
+    }
+    localStorage.setItem(SHARED_FOLDERS_KEY, JSON.stringify(list))
+  } catch {
+    // ignorar
+  }
 }
 
 function getFolderMetaMap(): Record<string, FolderMeta> {
@@ -84,6 +119,10 @@ function getLocalFolders(): Folder[] {
       ...f,
       icon: f.icon || metaMap[f.id]?.icon || 'folder',
       color: f.color || metaMap[f.id]?.color || '#64748b',
+      is_shared: f.is_shared ?? metaMap[f.id]?.is_shared ?? false,
+      shared_role: f.shared_role ?? metaMap[f.id]?.shared_role ?? 'editor',
+      collaborators: f.collaborators ?? metaMap[f.id]?.collaborators ?? [],
+      owner_email: f.owner_email ?? metaMap[f.id]?.owner_email,
     }))
   } catch {
     return []
@@ -111,9 +150,29 @@ async function getActiveUserId(): Promise<string> {
 export const foldersService = {
   async getFolders(): Promise<Folder[]> {
     const metaMap = getFolderMetaMap()
+    const sharedList = getSharedFoldersLocal()
+
+    const mergeWithShared = (ownFolders: Folder[]): Folder[] => {
+      const map = new Map<string, Folder>()
+      ownFolders.forEach((f) => map.set(f.id, f))
+      sharedList.forEach((sf) => {
+        if (!map.has(sf.id)) {
+          map.set(sf.id, sf)
+        } else {
+          const existing = map.get(sf.id)!
+          map.set(sf.id, {
+            ...existing,
+            is_shared: true,
+            shared_role: sf.shared_role || existing.shared_role || 'editor',
+            collaborators: sf.collaborators || existing.collaborators || [],
+          })
+        }
+      })
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name))
+    }
 
     if (!isSupabaseConfigured) {
-      return getLocalFolders().sort((a, b) => a.name.localeCompare(b.name))
+      return mergeWithShared(getLocalFolders())
     }
 
     try {
@@ -124,15 +183,20 @@ export const foldersService = {
 
       if (error) throw error
       if (data && data.length > 0) {
-        return (data as Folder[]).map((f) => ({
+        const mapped = (data as Folder[]).map((f) => ({
           ...f,
           icon: f.icon || metaMap[f.id]?.icon || 'folder',
           color: f.color || metaMap[f.id]?.color || '#64748b',
+          is_shared: f.is_shared ?? metaMap[f.id]?.is_shared ?? false,
+          shared_role: f.shared_role ?? metaMap[f.id]?.shared_role ?? 'editor',
+          collaborators: f.collaborators ?? metaMap[f.id]?.collaborators ?? [],
+          owner_email: f.owner_email ?? metaMap[f.id]?.owner_email,
         }))
+        return mergeWithShared(mapped)
       }
-      return getLocalFolders().sort((a, b) => a.name.localeCompare(b.name))
+      return mergeWithShared(getLocalFolders())
     } catch {
-      return getLocalFolders().sort((a, b) => a.name.localeCompare(b.name))
+      return mergeWithShared(getLocalFolders())
     }
   },
 
@@ -214,11 +278,17 @@ export const foldersService = {
     const folderName = typeof input === 'string' ? input.trim() : input.name?.trim()
     const folderIcon = typeof input === 'object' ? input.icon : undefined
     const folderColor = typeof input === 'object' ? input.color : undefined
+    const isShared = typeof input === 'object' ? input.is_shared : undefined
+    const sharedRole = typeof input === 'object' ? input.shared_role : undefined
+    const collaborators = typeof input === 'object' ? input.collaborators : undefined
 
     const metaMap = getFolderMetaMap()
     const updatedMeta: FolderMeta = {
       icon: folderIcon || metaMap[id]?.icon || 'folder',
       color: folderColor || metaMap[id]?.color || '#64748b',
+      is_shared: isShared !== undefined ? isShared : metaMap[id]?.is_shared,
+      shared_role: sharedRole !== undefined ? sharedRole : metaMap[id]?.shared_role,
+      collaborators: collaborators !== undefined ? collaborators : metaMap[id]?.collaborators,
     }
     saveFolderMeta(id, updatedMeta)
 
@@ -253,6 +323,9 @@ export const foldersService = {
             ...data,
             icon: data.icon || updatedMeta.icon,
             color: data.color || updatedMeta.color,
+            is_shared: updatedMeta.is_shared ?? false,
+            shared_role: updatedMeta.shared_role ?? 'editor',
+            collaborators: updatedMeta.collaborators ?? [],
           }
         }
 
@@ -273,6 +346,9 @@ export const foldersService = {
               ...fallbackRes.data,
               icon: updatedMeta.icon,
               color: updatedMeta.color,
+              is_shared: updatedMeta.is_shared ?? false,
+              shared_role: updatedMeta.shared_role ?? 'editor',
+              collaborators: updatedMeta.collaborators ?? [],
             }
           }
         }
@@ -282,15 +358,27 @@ export const foldersService = {
     }
 
     return (
-      folder || {
-        id,
-        user_id: 'user',
-        name: folderName || 'Carpeta',
-        icon: updatedMeta.icon,
-        color: updatedMeta.color,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }
+      folder
+        ? {
+            ...folder,
+            icon: updatedMeta.icon,
+            color: updatedMeta.color,
+            is_shared: updatedMeta.is_shared ?? false,
+            shared_role: updatedMeta.shared_role ?? 'editor',
+            collaborators: updatedMeta.collaborators ?? [],
+          }
+        : {
+            id,
+            user_id: 'user',
+            name: folderName || 'Carpeta',
+            icon: updatedMeta.icon,
+            color: updatedMeta.color,
+            is_shared: updatedMeta.is_shared ?? false,
+            shared_role: updatedMeta.shared_role ?? 'editor',
+            collaborators: updatedMeta.collaborators ?? [],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }
     )
   },
 

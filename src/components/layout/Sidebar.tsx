@@ -10,12 +10,15 @@ import {
   StarOff,
   PanelLeftClose,
   Search,
+  Users,
+  LogIn,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore } from '@/stores/contextMenu.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderList } from '@/components/folders/FolderList'
 
 export function Sidebar() {
@@ -23,6 +26,7 @@ export function Sidebar() {
     filter,
     setFilter,
     notes,
+    folders,
     createNote,
     toggleFavorite,
     deletePermanently,
@@ -31,9 +35,15 @@ export function Sidebar() {
   const { theme, toggleTheme, toggleSidebar, setCommandPaletteOpen } = useThemeStore()
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
+  const { openJoinModal } = useShareModalStore()
 
   const allNotes = notes.filter((n) => !n.is_deleted)
   const favoriteNotes = notes.filter((n) => !n.is_deleted && n.is_favorite)
+  const sharedNotes = notes.filter((n) => {
+    if (n.is_deleted) return false
+    const pf = folders.find((f) => f.id === n.folder_id)
+    return Boolean(n.is_shared || pf?.is_shared)
+  })
   const trashNotes = notes.filter((n) => n.is_deleted)
 
   const handleAllContextMenu = (e: React.MouseEvent) => {
@@ -270,6 +280,66 @@ export function Sidebar() {
           <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
             {favoriteNotes.length}
           </span>
+        </button>
+
+        <button
+          onClick={() => setFilter({ type: 'shared' })}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            openContextMenu(
+              e.clientX,
+              e.clientY,
+              [
+                {
+                  id: 'view-shared',
+                  label: 'Ver notas colaborativas',
+                  Icon: Users,
+                  iconColor: '#10b981',
+                  badge: `${sharedNotes.length}`,
+                  onClick: () => setFilter({ type: 'shared' }),
+                },
+                {
+                  id: 'join-shared',
+                  label: 'Unirse con código o enlace...',
+                  Icon: LogIn,
+                  iconColor: '#2563eb',
+                  dividerBefore: true,
+                  onClick: () => openJoinModal(),
+                },
+              ],
+              'Colaboración'
+            )
+          }}
+          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+            filter.type === 'shared'
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+              : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Users
+              className={`h-4 w-4 ${
+                filter.type === 'shared'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-gray-400 dark:text-slate-500'
+              }`}
+            />
+            <span>Compartidas</span>
+          </div>
+          <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
+            {sharedNotes.length}
+          </span>
+        </button>
+
+        {/* Botón sutil para unirse a espacio compartido con código */}
+        <button
+          type="button"
+          onClick={openJoinModal}
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/40 transition-colors"
+        >
+          <LogIn className="h-3.5 w-3.5" />
+          <span>Unirse con código o enlace</span>
         </button>
 
         {/* Lista de Carpetas */}

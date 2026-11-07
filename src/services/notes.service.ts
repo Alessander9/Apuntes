@@ -2,15 +2,44 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth.store'
 import { storageService } from '@/services/storage.service'
 import type { CreateNoteInput, Note, UpdateNoteInput } from '@/types/note.types'
+import type { Collaborator, CollaboratorRole } from '@/types/folder.types'
 
 const LOCAL_STORAGE_KEY = 'apuntes_notes_data'
 const LOCAL_NOTES_META_KEY = 'apuntes_notes_meta'
+const SHARED_NOTES_KEY = 'apuntes_shared_notes'
 
 interface NoteExtraMeta {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
   lock_pin?: string | null
+  is_shared?: boolean
+  shared_role?: CollaboratorRole
+  collaborators?: Collaborator[]
+}
+
+export function getSharedNotesLocal(): Note[] {
+  try {
+    const raw = localStorage.getItem(SHARED_NOTES_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveSharedNoteLocal(note: Note) {
+  try {
+    const list = getSharedNotesLocal()
+    const idx = list.findIndex((n) => n.id === note.id)
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], ...note }
+    } else {
+      list.unshift(note)
+    }
+    localStorage.setItem(SHARED_NOTES_KEY, JSON.stringify(list))
+  } catch {
+    // ignorar
+  }
 }
 
 function getNotesMetaMap(): Record<string, NoteExtraMeta> {
@@ -40,6 +69,9 @@ function enrichNoteWithMeta(note: Note): Note {
     tags: note.tags ?? meta?.tags ?? [],
     color: note.color !== undefined ? note.color : (meta?.color ?? null),
     lock_pin: note.lock_pin !== undefined ? note.lock_pin : (meta?.lock_pin ?? null),
+    is_shared: note.is_shared ?? meta?.is_shared ?? false,
+    shared_role: note.shared_role ?? meta?.shared_role ?? 'editor',
+    collaborators: note.collaborators ?? meta?.collaborators ?? [],
   }
 }
 
@@ -118,10 +150,35 @@ async function getActiveUserId(): Promise<string> {
 
 export const notesService = {
   async getNotes(): Promise<Note[]> {
+    const sharedNotes = getSharedNotesLocal().map(enrichNoteWithMeta)
+    const mergeNotes = (ownNotes: Note[]): Note[] => {
+      const map = new Map<string, Note>()
+      ownNotes.map(enrichNoteWithMeta).forEach((n) => map.set(n.id, n))
+      sharedNotes.forEach((sn) => {
+        if (!map.has(sn.id)) {
+          map.set(sn.id, sn)
+        } else {
+          const existing = map.get(sn.id)!
+          // Si la nota compartida es más reciente, usar su contenido
+          if (new Date(sn.updated_at).getTime() > new Date(existing.updated_at).getTime()) {
+            map.set(sn.id, { ...existing, ...sn })
+          } else {
+            map.set(sn.id, {
+              ...existing,
+              is_shared: true,
+              shared_role: sn.shared_role || existing.shared_role || 'editor',
+              collaborators: sn.collaborators || existing.collaborators || [],
+            })
+          }
+        }
+      })
+      return Array.from(map.values()).sort(
+        (a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
+      )
+    }
+
     if (!isSupabaseConfigured) {
-      return getLocalNotes()
-        .map(enrichNoteWithMeta)
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+      return mergeNotes(getLocalNotes())
     }
 
     try {
@@ -131,14 +188,10 @@ export const notesService = {
         .order('updated_at', { ascending: false })
 
       if (error) throw error
-      if (data && data.length > 0) return data.map(enrichNoteWithMeta)
-      return getLocalNotes()
-        .map(enrichNoteWithMeta)
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+      if (data && data.length > 0) return mergeNotes(data)
+      return mergeNotes(getLocalNotes())
     } catch {
-      return getLocalNotes()
-        .map(enrichNoteWithMeta)
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+      return mergeNotes(getLocalNotes())
     }
   },
 
@@ -205,6 +258,9 @@ export const notesService = {
     if (updates.tags !== undefined) metaUpdates.tags = updates.tags
     if (updates.color !== undefined) metaUpdates.color = updates.color
     if (updates.lock_pin !== undefined) metaUpdates.lock_pin = updates.lock_pin
+    if (updates.is_shared !== undefined) metaUpdates.is_shared = updates.is_shared
+    if (updates.shared_role !== undefined) metaUpdates.shared_role = updates.shared_role
+    if (updates.collaborators !== undefined) metaUpdates.collaborators = updates.collaborators
     if (Object.keys(metaUpdates).length > 0) {
       saveNoteMeta(id, metaUpdates)
     }

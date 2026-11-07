@@ -12,9 +12,12 @@ import {
   Pin,
   Lock,
   CornerDownLeft,
+  Users,
+  LogIn,
 } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
 
 interface PaletteItem {
@@ -45,6 +48,7 @@ export function CommandPalette() {
     setFilter,
     setActiveNoteId,
   } = useWorkspaceStore()
+  const { openJoinModal } = useShareModalStore()
 
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -61,6 +65,28 @@ export function CommandPalette() {
         icon: <Plus className="h-4 w-4 text-blue-600" />,
         onSelect: () => {
           createNote()
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-join-collab',
+        category: 'Acciones rápidas',
+        label: 'Unirse a carpeta o nota compartida',
+        subtitle: 'Ingresar código o enlace colaborativo',
+        icon: <LogIn className="h-4 w-4 text-emerald-600" />,
+        onSelect: () => {
+          setCommandPaletteOpen(false)
+          openJoinModal()
+        },
+      },
+      {
+        id: 'act-shared-view',
+        category: 'Acciones rápidas',
+        label: 'Ver carpetas y notas compartidas',
+        subtitle: 'Colaboración en equipo',
+        icon: <Users className="h-4 w-4 text-emerald-500" />,
+        onSelect: () => {
+          setFilter({ type: 'shared' })
           setCommandPaletteOpen(false)
         },
       },
@@ -199,6 +225,7 @@ export function CommandPalette() {
     toggleTheme,
     setFilter,
     setActiveNoteId,
+    openJoinModal,
   ])
 
   useEffect(() => {
@@ -313,3 +340,4 @@ export function CommandPalette() {
     </div>
   )
 }
+

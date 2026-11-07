@@ -1,6 +1,14 @@
 import { foldersService } from '@/services/folders.service'
 import { notesService } from '@/services/notes.service'
-import type { Folder, CreateFolderInput, UpdateFolderInput } from '@/types/folder.types'
+import { collaborationService, type OnlinePeer } from '@/services/collaboration.service'
+import { useAuthStore } from '@/stores/auth.store'
+import type {
+  Folder,
+  CreateFolderInput,
+  UpdateFolderInput,
+  Collaborator,
+  CollaboratorRole,
+} from '@/types/folder.types'
 import type { Note, NoteFilter, NoteSortBy, UpdateNoteInput } from '@/types/note.types'
 import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
@@ -17,6 +25,7 @@ interface WorkspaceState {
   searchQuery: string
   sortBy: NoteSortBy
   unlockedNoteIds: string[]
+  onlinePeers: OnlinePeer[]
   
   // UI & Sync
   syncStatus: SyncStatus
@@ -34,8 +43,27 @@ interface WorkspaceState {
   unlockNoteSession: (id: string) => void
   lockNoteSession: (id: string) => void
 
-  // Carga inicial
+  // Carga inicial y colaboración
   fetchInitialData: () => Promise<void>
+  shareFolder: (
+    folderId: string,
+    updates: {
+      is_shared: boolean
+      shared_role: CollaboratorRole
+      collaborators: Collaborator[]
+    }
+  ) => Promise<void>
+  shareNote: (
+    noteId: string,
+    updates: {
+      is_shared: boolean
+      shared_role: CollaboratorRole
+      collaborators: Collaborator[]
+    }
+  ) => Promise<void>
+  importSharedPackage: (
+    rawInput: string
+  ) => Promise<{ type: 'folder' | 'note'; name: string } | null>
 
   // Operaciones de Carpetas
   createFolder: (input: string | CreateFolderInput) => Promise<Folder>
@@ -72,6 +100,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   searchQuery: '',
   sortBy: 'updated_desc',
   unlockedNoteIds: [],
+  onlinePeers: [],
   syncStatus: 'idle',
   mobileView: 'list',
   isLoading: false,
@@ -124,6 +153,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   fetchInitialData: async () => {
     set({ isLoading: true, errorMessage: null })
     try {
+      // 1. Verificar si hay un enlace colaborativo en la URL (?collab=...)
+      if (typeof window !== 'undefined' && window.location.search.includes('collab=')) {
+        collaborationService.importFromShareInput(window.location.href)
+        // Limpiar el parámetro de la URL sin recargar
+        const cleanUrl = window.location.pathname
+        window.history.replaceState({}, '', cleanUrl)
+      }
+
       const [folders, notes] = await Promise.all([
         foldersService.getFolders(),
         notesService.getNotes(),
@@ -138,11 +175,130 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           set({ activeNoteId: firstActive.id })
         }
       }
+
+      // 2. Inicializar sincronización colaborativa en tiempo real
+      const userEmail = useAuthStore.getState().user?.email || 'alessander@apuntes.app'
+      collaborationService.initRealtime({
+        userEmail,
+        onNoteSync: (remoteNote) => {
+          set((state) => {
+            const exists = state.notes.some((n) => n.id === remoteNote.id)
+            if (exists) {
+              return {
+                notes: state.notes.map((n) =>
+                  n.id === remoteNote.id ? { ...n, ...remoteNote } : n
+                ),
+              }
+            }
+            return { notes: [remoteNote, ...state.notes] }
+          })
+        },
+        onFolderSync: (remoteFolder, remoteNotes) => {
+          set((state) => {
+            const folderExists = state.folders.some((f) => f.id === remoteFolder.id)
+            const nextFolders = folderExists
+              ? state.folders.map((f) => (f.id === remoteFolder.id ? { ...f, ...remoteFolder } : f))
+              : [...state.folders, remoteFolder]
+
+            const noteMap = new Map(state.notes.map((n) => [n.id, n]))
+            remoteNotes.forEach((rn) => {
+              noteMap.set(rn.id, { ...(noteMap.get(rn.id) || {}), ...rn })
+            })
+
+            return {
+              folders: nextFolders,
+              notes: Array.from(noteMap.values()),
+            }
+          })
+        },
+        onPeersChange: (onlinePeers) => set({ onlinePeers }),
+      })
     } catch (err: any) {
       set({ errorMessage: err.message || 'Error al cargar los datos' })
     } finally {
       set({ isLoading: false })
     }
+  },
+
+  shareFolder: async (folderId, updates) => {
+    const updatedFolder = await foldersService.updateFolder(folderId, {
+      is_shared: updates.is_shared,
+      shared_role: updates.shared_role,
+      collaborators: updates.collaborators,
+    })
+
+    // Todas las notas dentro de la carpeta heredan el estado compartido
+    const folderNotes = get().notes.filter((n) => !n.is_deleted && n.folder_id === folderId)
+    for (const note of folderNotes) {
+      await notesService.updateNote(note.id, {
+        is_shared: updates.is_shared,
+        shared_role: updates.shared_role,
+        collaborators: updates.collaborators,
+      })
+    }
+
+    set((state) => ({
+      folders: state.folders.map((f) => (f.id === folderId ? { ...f, ...updatedFolder } : f)),
+      notes: state.notes.map((n) =>
+        n.folder_id === folderId
+          ? {
+              ...n,
+              is_shared: updates.is_shared,
+              shared_role: updates.shared_role,
+              collaborators: updates.collaborators,
+            }
+          : n
+      ),
+    }))
+
+    if (updates.is_shared) {
+      const updatedNotes = get().notes.filter((n) => !n.is_deleted && n.folder_id === folderId)
+      collaborationService.broadcastFolderSync(updatedFolder, updatedNotes)
+    }
+  },
+
+  shareNote: async (noteId, updates) => {
+    const updatedNote = await notesService.updateNote(noteId, {
+      is_shared: updates.is_shared,
+      shared_role: updates.shared_role,
+      collaborators: updates.collaborators,
+    })
+
+    set((state) => ({
+      notes: state.notes.map((n) => (n.id === noteId ? { ...n, ...updatedNote } : n)),
+    }))
+
+    if (updates.is_shared) {
+      const fullNote = get().notes.find((n) => n.id === noteId)
+      if (fullNote) collaborationService.broadcastNoteSync(fullNote)
+    }
+  },
+
+  importSharedPackage: async (rawInput) => {
+    const parsed = collaborationService.importFromShareInput(rawInput)
+    if (!parsed) return null
+
+    const [folders, notes] = await Promise.all([
+      foldersService.getFolders(),
+      notesService.getNotes(),
+    ])
+
+    set({ folders, notes })
+
+    if (parsed.type === 'folder' && parsed.folder) {
+      set({
+        filter: { type: 'folder', folderId: parsed.folder.id },
+        activeNoteId: parsed.notes[0]?.id || get().activeNoteId,
+      })
+      return { type: 'folder', name: parsed.folder.name }
+    } else if (parsed.notes[0]) {
+      set({
+        filter: { type: 'shared' },
+        activeNoteId: parsed.notes[0].id,
+      })
+      return { type: 'note', name: parsed.notes[0].title || 'Nota compartida' }
+    }
+    return null
   },
 
   createFolder: async (input) => {
@@ -245,6 +401,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               : n
           ),
         }))
+
+        // Si la nota o su carpeta está compartida, emitir actualización en tiempo real
+        const updatedLocal = get().notes.find((n) => n.id === id)
+        if (updatedLocal) {
+          const parentFolder = get().folders.find((f) => f.id === updatedLocal.folder_id)
+          if (updatedLocal.is_shared || parentFolder?.is_shared) {
+            collaborationService.broadcastNoteSync({
+              ...updatedLocal,
+              is_shared: true,
+            })
+          }
+        }
       } catch (err) {
         console.error('Error al sincronizar nota en segundo plano:', err)
         set({ syncStatus: 'error' })
@@ -349,18 +517,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   getFilteredNotes: () => {
-    const { notes, filter, searchQuery } = get()
+    const { notes, folders, filter, searchQuery } = get()
 
     // 1. Filtrar por estado de papelera y categorías
     let filtered = notes.filter((n) => {
       if (filter.type === 'trash') {
         return n.is_deleted
       }
-      // Para 'all', 'favorites' y 'folder', descartamos las eliminadas
+      // Para 'all', 'favorites', 'shared' y 'folder', descartamos las eliminadas
       if (n.is_deleted) return false
 
       if (filter.type === 'favorites') {
         return n.is_favorite
+      }
+      if (filter.type === 'shared') {
+        const parentFolder = folders.find((f) => f.id === n.folder_id)
+        return Boolean(n.is_shared || parentFolder?.is_shared)
       }
       if (filter.type === 'folder') {
         return n.folder_id === filter.folderId

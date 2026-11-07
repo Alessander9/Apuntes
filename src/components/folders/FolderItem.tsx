@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { MoreVertical, Edit2, Trash2, Plus, FolderOpen } from 'lucide-react'
+import { MoreVertical, Edit2, Trash2, Plus, FolderOpen, Users, Share2 } from 'lucide-react'
 import type { Folder, UpdateFolderInput } from '@/types/folder.types'
 import { CreateFolderDialog } from './CreateFolderDialog'
 import { FolderIconBadge } from './folderConstants'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore } from '@/stores/contextMenu.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 
 interface FolderItemProps {
   folder: Folder
@@ -29,6 +30,7 @@ export function FolderItem({
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
   const { createNote, setFilter } = useWorkspaceStore()
+  const { openShareFolder } = useShareModalStore()
 
   const folderColor = folder.color || '#64748b'
 
@@ -84,10 +86,17 @@ export function FolderItem({
           },
         },
         {
+          id: 'share-folder',
+          label: 'Compartir carpeta y notas...',
+          Icon: Share2,
+          iconColor: '#10b981',
+          dividerBefore: true,
+          onClick: () => openShareFolder(folder.id),
+        },
+        {
           id: 'edit-folder',
           label: 'Editar nombre, icono y color',
           Icon: Edit2,
-          dividerBefore: true,
           onClick: () => setIsEditDialogOpen(true),
         },
         {
@@ -125,6 +134,11 @@ export function FolderItem({
             <FolderIconBadge iconId={folder.icon} className="h-3.5 w-3.5" />
           </div>
           <span className="truncate">{folder.name}</span>
+          {folder.is_shared && (
+            <span title="Carpeta compartida en equipo" className="shrink-0">
+              <Users className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
@@ -165,6 +179,17 @@ export function FolderItem({
                   >
                     <Plus className="h-3.5 w-3.5 text-emerald-600" />
                     <span>Nueva nota aquí</span>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setShowMenu(false)
+                      openShareFolder(folder.id)
+                    }}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <Share2 className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Compartir carpeta</span>
                   </button>
                   <button
                     onClick={handleEdit}

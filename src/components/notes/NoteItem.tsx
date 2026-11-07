@@ -12,6 +12,8 @@ import {
   Unlock,
   CheckSquare,
   Palette,
+  Share2,
+  Users,
 } from 'lucide-react'
 import type { Note } from '@/types/note.types'
 import {
@@ -26,6 +28,7 @@ import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore, type ContextMenuItem } from '@/stores/contextMenu.store'
 import { usePinDialogStore } from '@/stores/pinDialog.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
 
 interface NoteItemProps {
@@ -85,6 +88,7 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
   const { openPinDialog } = usePinDialogStore()
+  const { openShareNote } = useShareModalStore()
 
   const isLocked = Boolean(note.lock_pin) && !unlockedNoteIds.includes(note.id)
   const snippet = isLocked
@@ -93,6 +97,7 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
   const firstImage = isLocked ? null : extractFirstImage(note.content)
   const taskStats = isLocked ? { total: 0, completed: 0 } : getTaskStats(note.content)
   const folder = folders.find((f) => f.id === note.folder_id)
+  const isShared = Boolean(note.is_shared || folder?.is_shared)
   const noteTitle = note.title.trim() || 'Sin título'
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
@@ -161,6 +166,13 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
         Icon: FileText,
         iconColor: '#3b82f6',
         onClick: () => onSelect(),
+      },
+      {
+        id: 'share-note',
+        label: 'Compartir nota colaborativa...',
+        Icon: Share2,
+        iconColor: '#10b981',
+        onClick: () => openShareNote(note.id),
       },
       {
         id: 'toggle-pin',
@@ -281,6 +293,11 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
           <div className="flex items-center gap-1.5">
             {note.is_pinned && !note.is_deleted && (
               <Pin className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400 rotate-45" />
+            )}
+            {isShared && !note.is_deleted && (
+              <span title="Compartida para trabajo colaborativo" className="shrink-0">
+                <Users className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+              </span>
             )}
             {note.lock_pin && (
               <Lock className="h-3 w-3 shrink-0 text-amber-500" />

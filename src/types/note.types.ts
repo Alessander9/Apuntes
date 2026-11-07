@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/react'
+import type { Collaborator, CollaboratorRole } from './folder.types'
 
 export interface Note {
   id: string
@@ -12,6 +13,9 @@ export interface Note {
   tags?: string[]
   color?: string | null
   lock_pin?: string | null
+  is_shared?: boolean
+  shared_role?: CollaboratorRole
+  collaborators?: Collaborator[]
   created_at: string
   updated_at: string
 }
@@ -23,6 +27,9 @@ export type CreateNoteInput = {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
+  is_shared?: boolean
+  shared_role?: CollaboratorRole
+  collaborators?: Collaborator[]
 }
 
 export type UpdateNoteInput = {
@@ -35,6 +42,9 @@ export type UpdateNoteInput = {
   tags?: string[]
   color?: string | null
   lock_pin?: string | null
+  is_shared?: boolean
+  shared_role?: CollaboratorRole
+  collaborators?: Collaborator[]
 }
 
 export type NoteSortBy = 'updated_desc' | 'created_desc' | 'title_asc'
@@ -42,6 +52,7 @@ export type NoteSortBy = 'updated_desc' | 'created_desc' | 'title_asc'
 export type NoteFilter = 
   | { type: 'all' }
   | { type: 'favorites' }
+  | { type: 'shared' }
   | { type: 'trash' }
   | { type: 'folder'; folderId: string }
 

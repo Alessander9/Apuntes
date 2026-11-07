@@ -31,3 +31,6 @@ dist-ssr
 # Vercel & E2E artifacts
 .vercel
 test-results
+
+.vercel
+.env*

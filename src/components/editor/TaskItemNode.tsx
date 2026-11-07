@@ -33,3 +33,4 @@ export function TaskItemNode({ node, updateAttributes }: NodeViewProps) {
     </NodeViewWrapper>
   )
 }
+

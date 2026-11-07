@@ -14,12 +14,14 @@ import {
   Type,
   Maximize2,
   Minimize2,
+  Share2,
 } from 'lucide-react'
 import type { Note } from '@/types/note.types'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useThemeStore, type EditorFont, type EditorWidth } from '@/stores/theme.store'
 import { usePinDialogStore } from '@/stores/pinDialog.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
 import { downloadMarkdownFile } from '@/lib/utils'
 
@@ -48,6 +50,7 @@ export function NoteActions({ note }: NoteActionsProps) {
     toggleFocusMode,
   } = useThemeStore()
   const { openPinDialog } = usePinDialogStore()
+  const { openShareNote } = useShareModalStore()
 
   const [showFolderMenu, setShowFolderMenu] = useState(false)
   const [showStyleMenu, setShowStyleMenu] = useState(false)
@@ -185,6 +188,19 @@ export function NoteActions({ note }: NoteActionsProps) {
             )}
           </div>
 
+          {/* Compartir Nota Colaborativa */}
+          <button
+            onClick={() => openShareNote(note.id)}
+            title="Compartir nota para trabajo colaborativo"
+            className={`rounded-lg p-1.5 transition-colors ${
+              note.is_shared || currentFolder?.is_shared
+                ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50'
+                : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-200'
+            }`}
+          >
+            <Share2 className="h-4 w-4" />
+          </button>
+
           {/* Fijar arriba (Pin) */}
           <button
             onClick={() => togglePin(note)}
@@ -202,11 +218,10 @@ export function NoteActions({ note }: NoteActionsProps) {
           <button
             onClick={() => toggleFavorite(note)}
             title={note.is_favorite ? 'Quitar de favoritos' : 'Marcar como favorita'}
-            className={`rounded-lg p-1.5 transition-colors ${
-              note.is_favorite
-                ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-200'
-            }`}
+            className={`rounded-lg p-1.5 transition-colors ${note.is_favorite
+              ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+              : 'text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-200'
+              }`}
           >
             <Star className={`h-4 w-4 ${note.is_favorite ? 'fill-amber-500' : ''}`} />
           </button>

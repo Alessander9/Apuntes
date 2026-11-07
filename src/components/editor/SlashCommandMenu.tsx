@@ -244,3 +244,4 @@ export function SlashCommandMenu({ editor, onRequestImageUpload }: SlashCommandM
     </div>
   )
 }
+

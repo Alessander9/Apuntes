@@ -9,9 +9,11 @@ import {
   Lock,
   CheckSquare,
   PanelLeftOpen,
+  Users,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useThemeStore } from '@/stores/theme.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { NoteActions } from '@/components/notes/NoteActions'
 import { NoteEditor } from '@/components/editor/NoteEditor'
 import { getNoteStats, formatDate } from '@/lib/utils'
@@ -76,12 +78,15 @@ function LockedNoteScreen({ note }: { note: Note }) {
 export function EditorPanel() {
   const {
     getActiveNote,
+    folders,
     syncStatus,
     setMobileView,
     createNote,
     unlockedNoteIds,
+    onlinePeers,
   } = useWorkspaceStore()
   const { isFocusMode, toggleFocusMode } = useThemeStore()
+  const { openShareNote, openShareFolder } = useShareModalStore()
   const activeNote = getActiveNote()
 
   if (!activeNote) {
@@ -108,6 +113,8 @@ export function EditorPanel() {
 
   const isLocked =
     Boolean(activeNote.lock_pin) && !unlockedNoteIds.includes(activeNote.id)
+  const parentFolder = folders.find((f) => f.id === activeNote.folder_id)
+  const isShared = Boolean(activeNote.is_shared || parentFolder?.is_shared)
   const stats = getNoteStats(activeNote.content)
 
   return (
@@ -159,6 +166,26 @@ export function EditorPanel() {
               <span className="text-gray-400 dark:text-slate-500">Listo</span>
             )}
           </div>
+
+          {/* Indicador en vivo si la nota o carpeta es colaborativa */}
+          {isShared && (
+            <button
+              type="button"
+              onClick={() =>
+                parentFolder?.is_shared
+                  ? openShareFolder(parentFolder.id)
+                  : openShareNote(activeNote.id)
+              }
+              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/70 dark:border-emerald-800/60 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 transition-colors"
+              title="Gestionar acceso colaborativo"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <Users className="h-3 w-3" />
+              <span>
+                Compartida ({Math.max(1, onlinePeers.length)} en vivo)
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Acciones de Nota */}

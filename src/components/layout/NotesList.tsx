@@ -9,10 +9,13 @@ import {
   ArrowUpDown,
   Check,
   Pin,
+  Users,
+  Share2,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useThemeStore } from '@/stores/theme.store'
+import { useShareModalStore } from '@/stores/shareModal.store'
 import { NoteSearch } from '@/components/notes/NoteSearch'
 import { NoteItem } from '@/components/notes/NoteItem'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
@@ -33,6 +36,7 @@ export function NotesList() {
   } = useWorkspaceStore()
   const { confirm } = useConfirmStore()
   const { isSidebarCollapsed, toggleSidebar } = useThemeStore()
+  const { openShareFolder } = useShareModalStore()
 
   const [showSortMenu, setShowSortMenu] = useState(false)
 
@@ -49,6 +53,10 @@ export function NotesList() {
     title = 'Favoritos'
     Icon = Star
     iconColor = '#eab308'
+  } else if (filter.type === 'shared') {
+    title = 'Compartidas'
+    Icon = Users
+    iconColor = '#10b981'
   } else if (filter.type === 'trash') {
     title = 'Papelera'
     Icon = Trash2
@@ -131,6 +139,22 @@ export function NotesList() {
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {/* Botón para compartir la carpeta activa y todas sus notas */}
+          {currentFolder && (
+            <button
+              type="button"
+              onClick={() => openShareFolder(currentFolder.id)}
+              title="Compartir esta carpeta y todas sus notas"
+              className={`rounded-lg p-1.5 transition-colors ${
+                currentFolder.is_shared
+                  ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60'
+                  : 'text-gray-400 dark:text-slate-500 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-emerald-600'
+              }`}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+
           {/* Selector de ordenamiento */}
           <div className="relative">
             <button

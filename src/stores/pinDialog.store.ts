@@ -12,3 +12,4 @@ export const usePinDialogStore = create<PinDialogState>((set) => ({
   openPinDialog: (targetNote) => set({ targetNote }),
   closePinDialog: () => set({ targetNote: null }),
 }))
+

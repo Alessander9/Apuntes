@@ -107,3 +107,4 @@ export function PinLockDialog() {
   if (!targetNote) return null
   return <PinLockForm key={targetNote.id} note={targetNote} onClose={closePinDialog} />
 }
+
