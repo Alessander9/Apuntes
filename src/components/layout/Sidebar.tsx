@@ -1,0 +1,335 @@
+import {
+  FileText,
+  Star,
+  Trash2,
+  LogOut,
+  User,
+  Moon,
+  Sun,
+  Plus,
+  StarOff,
+  PanelLeftClose,
+  Search,
+} from 'lucide-react'
+import { useWorkspaceStore } from '@/stores/workspace.store'
+import { useAuthStore } from '@/stores/auth.store'
+import { useThemeStore } from '@/stores/theme.store'
+import { useConfirmStore } from '@/stores/confirm.store'
+import { useContextMenuStore } from '@/stores/contextMenu.store'
+import { FolderList } from '@/components/folders/FolderList'
+
+export function Sidebar() {
+  const {
+    filter,
+    setFilter,
+    notes,
+    createNote,
+    toggleFavorite,
+    deletePermanently,
+  } = useWorkspaceStore()
+  const { user, signOut } = useAuthStore()
+  const { theme, toggleTheme, toggleSidebar, setCommandPaletteOpen } = useThemeStore()
+  const { confirm } = useConfirmStore()
+  const { openContextMenu } = useContextMenuStore()
+
+  const allNotes = notes.filter((n) => !n.is_deleted)
+  const favoriteNotes = notes.filter((n) => !n.is_deleted && n.is_favorite)
+  const trashNotes = notes.filter((n) => n.is_deleted)
+
+  const handleAllContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    openContextMenu(
+      e.clientX,
+      e.clientY,
+      [
+        {
+          id: 'open-all',
+          label: 'Ver todas las notas',
+          Icon: FileText,
+          badge: `${allNotes.length}`,
+          onClick: () => setFilter({ type: 'all' }),
+        },
+        {
+          id: 'create-note-all',
+          label: 'Crear nueva nota',
+          Icon: Plus,
+          iconColor: '#2563eb',
+          dividerBefore: true,
+          onClick: async () => {
+            setFilter({ type: 'all' })
+            await createNote(null)
+          },
+        },
+      ],
+      'Todas las notas'
+    )
+  }
+
+  const handleFavoritesContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    openContextMenu(
+      e.clientX,
+      e.clientY,
+      [
+        {
+          id: 'open-favorites',
+          label: 'Ver notas favoritas',
+          Icon: Star,
+          iconColor: '#eab308',
+          badge: `${favoriteNotes.length}`,
+          onClick: () => setFilter({ type: 'favorites' }),
+        },
+        {
+          id: 'create-fav-note',
+          label: 'Nueva nota favorita',
+          Icon: Plus,
+          iconColor: '#2563eb',
+          dividerBefore: true,
+          onClick: async () => {
+            setFilter({ type: 'favorites' })
+            const created = await createNote(null)
+            await toggleFavorite(created)
+          },
+        },
+        ...(favoriteNotes.length > 0
+          ? [
+              {
+                id: 'clear-favorites',
+                label: 'Quitar todas de Favoritos',
+                Icon: StarOff,
+                dividerBefore: true,
+                onClick: async () => {
+                  const ok = await confirm({
+                    title: '¿Quitar todas las notas de Favoritos?',
+                    description:
+                      'Las notas no se eliminarán, únicamente dejarán de estar marcadas con estrella.',
+                    confirmText: 'Quitar de Favoritos',
+                    cancelText: 'Cancelar',
+                    variant: 'info',
+                  })
+                  if (ok) {
+                    for (const n of favoriteNotes) {
+                      await toggleFavorite(n)
+                    }
+                  }
+                },
+              },
+            ]
+          : []),
+      ],
+      'Favoritos'
+    )
+  }
+
+  const handleTrashContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    openContextMenu(
+      e.clientX,
+      e.clientY,
+      [
+        {
+          id: 'open-trash',
+          label: 'Abrir Papelera',
+          Icon: Trash2,
+          badge: `${trashNotes.length}`,
+          onClick: () => setFilter({ type: 'trash' }),
+        },
+        ...(trashNotes.length > 0
+          ? [
+              {
+                id: 'empty-trash',
+                label: 'Vaciar Papelera permanentemente',
+                Icon: Trash2,
+                danger: true,
+                dividerBefore: true,
+                onClick: async () => {
+                  const ok = await confirm({
+                    title: '¿Vaciar la Papelera?',
+                    description: `Se eliminarán definitivamente ${trashNotes.length} nota(s) y sus imágenes asociadas. Esta acción no se puede deshacer.`,
+                    confirmText: 'Vaciar Papelera',
+                    cancelText: 'Cancelar',
+                    variant: 'danger',
+                  })
+                  if (ok) {
+                    for (const n of trashNotes) {
+                      await deletePermanently(n.id)
+                    }
+                  }
+                },
+              },
+            ]
+          : []),
+      ],
+      'Papelera'
+    )
+  }
+
+  return (
+    <aside className="flex h-full w-full flex-col border-r border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900 p-3 select-none transition-colors">
+      {/* Brand / Header + Botones Dark Mode y Colapsar */}
+      <div className="flex items-center justify-between px-2 py-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm shadow-sm">
+            N
+          </div>
+          <span className="font-semibold text-gray-800 dark:text-slate-100 text-base tracking-tight">
+            Apuntes
+          </span>
+        </div>
+
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            className="rounded-lg p-1.5 text-gray-500 dark:text-slate-400 hover:bg-gray-200/70 dark:hover:bg-slate-800 hover:text-gray-800 dark:hover:text-amber-300 transition-colors"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 text-amber-400" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            title="Ocultar barra lateral (Ctrl + \)"
+            className="hidden md:inline-flex rounded-lg p-1.5 text-gray-400 dark:text-slate-500 hover:bg-gray-200/70 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition-colors"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Botón rápido de Paleta de Comandos (Ctrl + K) */}
+      <button
+        type="button"
+        onClick={() => setCommandPaletteOpen(true)}
+        className="mx-1 mt-1 flex items-center justify-between rounded-xl border border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-800/70 px-2.5 py-1.5 text-xs text-gray-400 dark:text-slate-400 hover:border-blue-300 dark:hover:border-slate-700 hover:text-gray-600 dark:hover:text-slate-200 transition-all shadow-2xs"
+      >
+        <span className="flex items-center gap-2">
+          <Search className="h-3.5 w-3.5" />
+          <span>Comandos...</span>
+        </span>
+        <kbd className="rounded bg-gray-100 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-slate-300">
+          Ctrl+K
+        </kbd>
+      </button>
+
+      {/* Navegación Principal / Biblioteca */}
+      <div className="mt-3 flex-1 overflow-y-auto space-y-1">
+        <div className="px-2.5 py-1 text-xs font-semibold tracking-wider text-gray-400 dark:text-slate-500 uppercase">
+          Biblioteca
+        </div>
+
+        <button
+          onClick={() => setFilter({ type: 'all' })}
+          onContextMenu={handleAllContextMenu}
+          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+            filter.type === 'all'
+              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+              : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <FileText
+              className={`h-4 w-4 ${
+                filter.type === 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'
+              }`}
+            />
+            <span>Todas</span>
+          </div>
+          <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
+            {allNotes.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setFilter({ type: 'favorites' })}
+          onContextMenu={handleFavoritesContextMenu}
+          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+            filter.type === 'favorites'
+              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+              : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Star
+              className={`h-4 w-4 ${
+                filter.type === 'favorites'
+                  ? 'text-amber-500 fill-amber-500'
+                  : 'text-gray-400 dark:text-slate-500'
+              }`}
+            />
+            <span>Favoritos</span>
+          </div>
+          <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
+            {favoriteNotes.length}
+          </span>
+        </button>
+
+        {/* Lista de Carpetas */}
+        <FolderList />
+
+        {/* Papelera */}
+        <div className="pt-4">
+          <button
+            onClick={() => setFilter({ type: 'trash' })}
+            onContextMenu={handleTrashContextMenu}
+            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+              filter.type === 'trash'
+                ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300'
+                : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <Trash2
+                className={`h-4 w-4 ${
+                  filter.type === 'trash' ? 'text-red-600 dark:text-red-400' : 'text-gray-400 dark:text-slate-500'
+                }`}
+              />
+              <span>Papelera</span>
+            </div>
+            <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
+              {trashCountString(trashNotes.length)}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Footer / Usuario */}
+      <div className="mt-auto border-t border-gray-200/80 dark:border-slate-800 pt-3 px-1">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 truncate">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-200 dark:bg-slate-800 text-gray-600 dark:text-slate-300">
+              <User className="h-4 w-4" />
+            </div>
+            <div className="truncate">
+              <p className="text-xs font-medium text-gray-700 dark:text-slate-200 truncate">
+                {user?.displayName || user?.email?.split('@')[0] || 'Usuario'}
+              </p>
+              <p className="text-[10px] text-gray-400 dark:text-slate-500 truncate">
+                {user?.email}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => signOut()}
+            title="Cerrar sesión"
+            className="rounded-lg p-1.5 text-gray-400 dark:text-slate-500 hover:bg-gray-200 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+function trashCountString(count: number) {
+  return String(count)
+}
