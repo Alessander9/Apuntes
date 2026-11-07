@@ -50,12 +50,14 @@ async function runE2ETest() {
       await page.screenshot({ path: path.join(SCREENSHOTS_DIR, '01-landing.png') })
     })
 
-    // 2. Acceso al Workspace de 3 columnas
-    await testStep('Acceso al Workspace de 3 columnas (Sidebar, NotesList, Editor)', async () => {
-      const enterBtn = await page.$('button:has-text("Entrar directamente a mis notas")')
-      if (enterBtn) {
-        await enterBtn.click()
-        await page.waitForTimeout(1000)
+    // 2. Autenticación en /login y Acceso al Workspace de 3 columnas
+    await testStep('Acceso al Workspace de 3 columnas (Login real + Sidebar, NotesList, Editor)', async () => {
+      const emailInput = await page.$('input[type="email"]')
+      if (emailInput) {
+        await page.fill('input[type="email"]', 'alessander@apuntes.app')
+        await page.fill('input[type="password"]', 'password123')
+        await page.click('button[type="submit"]')
+        await page.waitForTimeout(1200)
       }
 
       await page.waitForSelector('aside', { timeout: 8000 })

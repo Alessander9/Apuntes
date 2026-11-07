@@ -4,18 +4,19 @@ import { create } from 'zustand'
 
 const AUTH_STORAGE_KEY = 'apuntes_user_session'
 
-function getSavedUser(): UserSession {
+function getSavedUser(): UserSession | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (parsed && parsed.id && parsed.email) {
+        return parsed
+      }
+    }
   } catch {
     // ignorar
   }
-  return {
-    id: 'a1704d9d-8be2-42a9-9296-067cbaec960c',
-    email: 'alessander@apuntes.app',
-    displayName: 'Alessander',
-  }
+  return null
 }
 
 interface AuthState {
@@ -50,14 +51,17 @@ export const useAuthStore = create<AuthState>((set) => ({
         const loggedUser: UserSession = {
           id: session.user.id,
           email: session.user.email || '',
-          displayName: session.user.user_metadata?.full_name || 'Alessander',
+          displayName:
+            session.user.user_metadata?.full_name ||
+            session.user.email?.split('@')[0] ||
+            'Usuario',
         }
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(loggedUser))
         set({ user: loggedUser, loading: false })
         return
       }
     } catch {
-      // Si falla la verificación remota, mantener sesión local persistida
+      // Si no hay sesión activa en Supabase, verificar si hay sesión guardada localmente
     }
     const saved = getSavedUser()
     set({ user: saved, loading: false })
