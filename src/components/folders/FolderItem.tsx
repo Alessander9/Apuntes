@@ -152,7 +152,7 @@ export function FolderItem({
                 e.stopPropagation()
                 setShowMenu(!showMenu)
               }}
-              className="opacity-0 group-hover:opacity-100 rounded p-1 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-400 transition-opacity"
+              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 rounded p-1 hover:bg-gray-200 dark:hover:bg-slate-700 text-gray-500 dark:text-slate-400 transition-opacity"
               title="Opciones de carpeta (o clic derecho)"
             >
               <MoreVertical className="h-3.5 w-3.5" />

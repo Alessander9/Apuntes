@@ -12,6 +12,7 @@ import {
   Search,
   Users,
   LogIn,
+  X,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -30,6 +31,7 @@ export function Sidebar() {
     createNote,
     toggleFavorite,
     deletePermanently,
+    setMobileView,
   } = useWorkspaceStore()
   const { user, signOut } = useAuthStore()
   const { theme, toggleTheme, toggleSidebar, setCommandPaletteOpen } = useThemeStore()
@@ -211,6 +213,15 @@ export function Sidebar() {
             className="hidden md:inline-flex rounded-lg p-1.5 text-gray-400 dark:text-slate-500 hover:bg-gray-200/70 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition-colors"
           >
             <PanelLeftClose className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileView('list')}
+            title="Cerrar menú"
+            className="md:hidden rounded-lg p-1.5 text-gray-500 dark:text-slate-400 hover:bg-gray-200/70 dark:hover:bg-slate-800 transition-colors"
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>

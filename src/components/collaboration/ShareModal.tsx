@@ -187,7 +187,7 @@ export function ShareModal() {
       onClick={closeShareModal}
     >
       <div
-        className="w-full max-w-lg rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 shadow-2xl"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -444,3 +444,4 @@ export function ShareModal() {
     </div>
   )
 }
+

@@ -349,7 +349,7 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
               className={`p-0.5 rounded hover:scale-110 transition-all ${
                 note.is_pinned
                   ? 'text-blue-600 dark:text-blue-400'
-                  : 'text-gray-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                  : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
               }`}
             >
               <Pin className="h-3.5 w-3.5" />
@@ -360,7 +360,7 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
               className={`p-0.5 rounded hover:scale-110 transition-all ${
                 note.is_favorite
                   ? 'text-amber-500 fill-amber-500'
-                  : 'text-gray-300 dark:text-slate-600 opacity-0 group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                  : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
               }`}
             >
               <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500' : ''}`} />

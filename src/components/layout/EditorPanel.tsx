@@ -120,8 +120,8 @@ export function EditorPanel() {
   return (
     <div className="flex h-full w-full flex-col bg-white dark:bg-slate-900 transition-colors">
       {/* Top Bar / Header de la Nota */}
-      <div className="flex items-center justify-between border-b border-gray-100 dark:border-slate-800 px-4 py-2.5">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-gray-100 dark:border-slate-800 px-3 sm:px-4 py-2">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Volver a la lista en móvil */}
           <button
             onClick={() => setMobileView('list')}

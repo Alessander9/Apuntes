@@ -44,7 +44,7 @@ export function EditorToolbar({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1 border-b border-gray-100 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-4 py-1.5 backdrop-blur-sm sticky top-0 z-10 transition-colors">
+    <div className="flex items-center gap-1 overflow-x-auto sm:flex-wrap border-b border-gray-100 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 px-3 sm:px-4 py-1.5 backdrop-blur-sm sticky top-0 z-10 transition-colors">
       <button
         type="button"
         onClick={() => editor.chain().focus().toggleBold().run()}

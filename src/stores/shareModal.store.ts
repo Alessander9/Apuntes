@@ -21,3 +21,4 @@ export const useShareModalStore = create<ShareModalState>((set) => ({
   openJoinModal: () => set({ mode: 'join', folderId: null, noteId: null }),
   closeShareModal: () => set({ mode: null, folderId: null, noteId: null }),
 }))
+
