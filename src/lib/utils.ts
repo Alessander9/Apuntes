@@ -41,8 +41,17 @@ export function getNoteStats(content?: JSONContent | null) {
   return { words, chars, readingMinutes, tasks }
 }
 
-export function extractFirstImage(node?: JSONContent | null): string | null {
+export function extractFirstImage(node?: JSONContent | string | null): string | null {
   if (!node) return null
+  if (typeof node === 'string') {
+    try {
+      const parsed = JSON.parse(node)
+      return extractFirstImage(parsed)
+    } catch {
+      const match = node.match(/(?:src=["']|https?:\/\/[^\s"'<>]+\.(?:gif|png|jpe?g|webp|svg)[^\s"'<>]*)/i)
+      return match ? match[0].replace(/^src=["']/, '') : null
+    }
+  }
   if (node.type === 'image' && node.attrs?.src) {
     return String(node.attrs.src)
   }

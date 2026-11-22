@@ -12,11 +12,15 @@ import {
   Minus,
   Image as ImageIcon,
   Columns,
+  Sparkles,
+  Calculator,
 } from 'lucide-react'
 
 interface EditorToolbarProps {
   editor: Editor | null
   onImagesUpload: (files: File[], inRow?: boolean) => Promise<void>
+  onOpenGiphyModal?: () => void
+  onToggleCalculator?: () => void
   isUploadingImage?: boolean
   uploadStatusText?: string
 }
@@ -24,6 +28,8 @@ interface EditorToolbarProps {
 export function EditorToolbar({
   editor,
   onImagesUpload,
+  onOpenGiphyModal,
+  onToggleCalculator,
   isUploadingImage,
   uploadStatusText,
 }: EditorToolbarProps) {
@@ -187,6 +193,32 @@ export function EditorToolbar({
         <Columns className="h-3.5 w-3.5 text-gray-500 dark:text-slate-400" />
         <span className="hidden sm:inline">Fila</span>
       </button>
+
+      {/* Botón para buscar e insertar GIF desde GIPHY */}
+      {onOpenGiphyModal && (
+        <button
+          type="button"
+          onClick={onOpenGiphyModal}
+          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
+          title="Buscar e insertar GIF de GIPHY"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          <span>GIF</span>
+        </button>
+      )}
+
+      {/* Botón para abrir / alternar Calculadora y Balance de Finanzas */}
+      {onToggleCalculator && (
+        <button
+          type="button"
+          onClick={onToggleCalculator}
+          className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors"
+          title="Abrir calculadora y balance de ingresos/egresos"
+        >
+          <Calculator className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Calc</span>
+        </button>
+      )}
 
       {isUploadingImage && (
         <span className="text-[11px] text-blue-600 font-medium animate-pulse ml-2">

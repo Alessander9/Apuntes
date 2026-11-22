@@ -78,6 +78,7 @@ interface WorkspaceState {
   toggleFavorite: (note: Note) => Promise<void>
   togglePin: (note: Note) => Promise<void>
   setNoteColor: (noteId: string, color: string | null) => Promise<void>
+  setNoteCover: (noteId: string, cover_url: string | null) => Promise<void>
   setNoteTags: (noteId: string, tags: string[]) => Promise<void>
   setNoteLockPin: (noteId: string, pin: string | null) => Promise<void>
   moveToTrash: (id: string) => Promise<void>
@@ -453,6 +454,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setNoteColor: async (noteId, color) => {
     get().updateNoteLocal(noteId, { color })
     await notesService.updateNote(noteId, { color })
+  },
+
+  setNoteCover: async (noteId, cover_url) => {
+    get().updateNoteLocal(noteId, { cover_url })
+    await notesService.updateNote(noteId, { cover_url })
   },
 
   setNoteTags: async (noteId, tags) => {

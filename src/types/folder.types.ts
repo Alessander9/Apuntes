@@ -12,6 +12,7 @@ export interface Folder {
   name: string
   icon?: string
   color?: string
+  cover_url?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
   collaborators?: Collaborator[]
@@ -24,6 +25,7 @@ export type CreateFolderInput = {
   name: string
   icon?: string
   color?: string
+  cover_url?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
   collaborators?: Collaborator[]
@@ -33,6 +35,7 @@ export type UpdateFolderInput = {
   name?: string
   icon?: string
   color?: string
+  cover_url?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
   collaborators?: Collaborator[]

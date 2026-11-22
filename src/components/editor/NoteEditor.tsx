@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { useEditor, EditorContent, type Editor } from '@tiptap/react'
+import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import Dropcursor from '@tiptap/extension-dropcursor'
@@ -11,9 +11,13 @@ import { useLightboxStore } from '@/stores/lightbox.store'
 import { EditorToolbar } from './EditorToolbar'
 import { CustomImage } from './CustomImageExtension'
 import { CustomTaskItem } from './CustomTaskExtension'
+import { CalculatorExtension } from './CalculatorExtension'
 import { SlashCommandMenu } from './SlashCommandMenu'
 import { ImageLightbox } from './ImageLightbox'
-import { Loader2, Hash, X, Plus } from 'lucide-react'
+import { GiphyPickerModal } from './GiphyPickerModal'
+import { FinanceSummaryBar } from './FinanceSummaryBar'
+import type { GiphyItem } from '@/services/giphy.service'
+import { Loader2, Hash, X, Plus, Sparkles } from 'lucide-react'
 
 interface NoteEditorProps {
   note: Note
@@ -29,7 +33,7 @@ const ACCENT_DOTS = [
 ]
 
 export function NoteEditor({ note }: NoteEditorProps) {
-  const { updateNoteLocal, saveNoteRemote, setNoteTags, setNoteColor } =
+  const { updateNoteLocal, saveNoteRemote, setNoteTags, setNoteColor, setNoteCover } =
     useWorkspaceStore()
   const { editorFont, editorWidth } = useThemeStore()
   const { isOpen, src, alt, closeLightbox } = useLightboxStore()
@@ -39,8 +43,40 @@ export function NoteEditor({ note }: NoteEditorProps) {
   const [showTagInput, setShowTagInput] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadStatusText, setUploadStatusText] = useState('')
+  const [isGiphyModalOpen, setIsGiphyModalOpen] = useState(false)
+  const [giphyTarget, setGiphyTarget] = useState<'editor' | 'cover'>('editor')
+  const [showFinanceBar, setShowFinanceBar] = useState(false)
 
-  const editorRef = useRef<Editor | null>(null)
+  const handleSelectGiphy = async (item: GiphyItem) => {
+    const mediaUrl = item.originalUrl || item.previewUrl
+    if (giphyTarget === 'cover') {
+      await setNoteCover(note.id, mediaUrl)
+      setGiphyTarget('editor')
+      return
+    }
+
+    if (!editor) return
+
+    editor
+      .chain()
+      .focus()
+      .setImage({
+        src: mediaUrl,
+        alt: item.title,
+        width: '60%',
+        alignment: 'center',
+        isRowItem: false,
+        offsetX: 0,
+        offsetY: 0,
+      })
+      .createParagraphNear()
+      .run()
+
+    const currentContent = editor.getJSON()
+    updateNoteLocal(note.id, { content: currentContent })
+    saveNoteRemote(note.id, { content: currentContent })
+  }
+
   const slashFileInputRef = useRef<HTMLInputElement>(null)
   const uploadCallbackRef = useRef<((files: File[], inRow?: boolean) => Promise<void>) | null>(null)
 
@@ -66,6 +102,7 @@ export function NoteEditor({ note }: NoteEditorProps) {
         inline: false,
       }),
       CustomTaskItem,
+      CalculatorExtension,
       Placeholder.configure({
         placeholder:
           'Escribe tus ideas, presiona "/" para insertar bloques rápidos o pega imágenes...',
@@ -123,7 +160,6 @@ export function NoteEditor({ note }: NoteEditorProps) {
       try {
         setIsUploadingImage(true)
         const total = files.length
-        const currentEditor = editorRef.current
 
         for (let i = 0; i < total; i++) {
           const file = files[i]
@@ -135,11 +171,11 @@ export function NoteEditor({ note }: NoteEditorProps) {
 
           const imageUrl = await storageService.uploadNoteImage(note.id, file)
 
-          if (currentEditor) {
+          if (editor) {
             const isRowItem = inRow || (total >= 2 && inRow)
             const width = isRowItem ? (total >= 3 ? '31%' : '48%') : '60%'
 
-            currentEditor
+            editor
               .chain()
               .focus()
               .setImage({
@@ -156,8 +192,8 @@ export function NoteEditor({ note }: NoteEditorProps) {
           }
         }
 
-        if (currentEditor) {
-          const currentContent = currentEditor.getJSON()
+        if (editor) {
+          const currentContent = editor.getJSON()
           updateNoteLocal(note.id, { content: currentContent })
           saveNoteRemote(note.id, { content: currentContent })
         }
@@ -168,13 +204,12 @@ export function NoteEditor({ note }: NoteEditorProps) {
         setUploadStatusText('')
       }
     },
-    [note.id, updateNoteLocal, saveNoteRemote]
+    [note.id, updateNoteLocal, saveNoteRemote, editor]
   )
 
   useEffect(() => {
-    editorRef.current = editor
     uploadCallbackRef.current = handleMultipleImages
-  }, [editor, handleMultipleImages])
+  }, [handleMultipleImages])
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = e.target.value
@@ -215,6 +250,8 @@ export function NoteEditor({ note }: NoteEditorProps) {
       <EditorToolbar
         editor={editor}
         onImagesUpload={handleMultipleImages}
+        onOpenGiphyModal={() => setIsGiphyModalOpen(true)}
+        onToggleCalculator={() => setShowFinanceBar((prev) => !prev)}
         isUploadingImage={isUploadingImage}
         uploadStatusText={uploadStatusText}
       />
@@ -246,6 +283,53 @@ export function NoteEditor({ note }: NoteEditorProps) {
           editorWidth === 'wide' ? 'max-w-full' : 'max-w-4xl'
         }`}
       >
+        {/* Banner / Portada de la nota (GIF o Imagen) */}
+        {note.cover_url ? (
+          <div className="relative group w-full h-36 sm:h-52 rounded-2xl overflow-hidden border border-gray-200/80 dark:border-slate-800 mb-5 shadow-xs">
+            <img
+              src={note.cover_url}
+              alt="Portada de la nota"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute top-3 right-3 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-black/60 backdrop-blur-sm rounded-xl p-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setGiphyTarget('cover')
+                  setIsGiphyModalOpen(true)
+                }}
+                className="flex items-center gap-1 text-xs font-medium text-white hover:text-pink-300 px-2 py-1 rounded-lg hover:bg-white/10 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-pink-400" />
+                <span>Cambiar banner</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoteCover(note.id, null)}
+                className="flex items-center gap-1 text-xs font-medium text-white hover:text-red-300 px-2 py-1 rounded-lg hover:bg-white/10 transition-colors"
+                title="Quitar banner"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Quitar</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setGiphyTarget('cover')
+                setIsGiphyModalOpen(true)
+              }}
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-gray-500 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-950/40 dark:text-slate-400 dark:hover:text-pink-400 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-pink-500" />
+              <span>Añadir banner / portada</span>
+            </button>
+          </div>
+        )}
+
         {/* Título de la nota */}
         <input
           type="text"
@@ -323,6 +407,13 @@ export function NoteEditor({ note }: NoteEditorProps) {
           </div>
         </div>
 
+        {/* Barra inteligente de finanzas y calculadora en tiempo real */}
+        <FinanceSummaryBar
+          editor={editor}
+          forceOpen={showFinanceBar}
+          onToggleForceOpen={() => setShowFinanceBar((prev) => !prev)}
+        />
+
         {/* Editor de Tiptap */}
         <EditorContent editor={editor} />
 
@@ -330,8 +421,16 @@ export function NoteEditor({ note }: NoteEditorProps) {
         <SlashCommandMenu
           editor={editor}
           onRequestImageUpload={() => slashFileInputRef.current?.click()}
+          onRequestGiphyModal={() => setIsGiphyModalOpen(true)}
         />
       </div>
+
+      {/* Modal buscador de GIFs de GIPHY */}
+      <GiphyPickerModal
+        isOpen={isGiphyModalOpen}
+        onClose={() => setIsGiphyModalOpen(false)}
+        onSelectGif={handleSelectGiphy}
+      />
 
       {/* Notificación flotante de subida/progreso */}
       {isUploadingImage && (

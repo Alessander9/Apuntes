@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { MoreVertical, Edit2, Trash2, Plus, FolderOpen, Users, Share2 } from 'lucide-react'
+import { MoreVertical, Edit2, Trash2, Plus, FolderOpen, Users, Share2, Sparkles, X } from 'lucide-react'
 import type { Folder, UpdateFolderInput } from '@/types/folder.types'
 import { CreateFolderDialog } from './CreateFolderDialog'
 import { FolderIconBadge } from './folderConstants'
+import { GiphyPickerModal } from '@/components/editor/GiphyPickerModal'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore } from '@/stores/contextMenu.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -27,6 +28,7 @@ export function FolderItem({
 }: FolderItemProps) {
   const [showMenu, setShowMenu] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isGiphyModalOpen, setIsGiphyModalOpen] = useState(false)
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
   const { createNote, setFilter } = useWorkspaceStore()
@@ -94,6 +96,23 @@ export function FolderItem({
           onClick: () => openShareFolder(folder.id),
         },
         {
+          id: 'set-folder-gif',
+          label: folder.cover_url ? 'Cambiar imagen/GIF del proyecto' : 'Asignar imagen/GIF al proyecto',
+          Icon: Sparkles,
+          iconColor: '#ec4899',
+          onClick: () => setIsGiphyModalOpen(true),
+        },
+        ...(folder.cover_url
+          ? [
+              {
+                id: 'remove-folder-gif',
+                label: 'Quitar imagen del proyecto',
+                Icon: X,
+                onClick: () => onUpdate(folder.id, { cover_url: null }),
+              },
+            ]
+          : []),
+        {
           id: 'edit-folder',
           label: 'Editar nombre, icono y color',
           Icon: Edit2,
@@ -124,15 +143,25 @@ export function FolderItem({
         }`}
       >
         <div className="flex items-center gap-2.5 truncate">
-          <div
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-transform group-hover:scale-110"
-            style={{
-              backgroundColor: `${folderColor}20`,
-              color: folderColor,
-            }}
-          >
-            <FolderIconBadge iconId={folder.icon} className="h-3.5 w-3.5" />
-          </div>
+          {folder.cover_url ? (
+            <div className="h-5 w-5 shrink-0 overflow-hidden rounded-md border border-gray-200/80 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 shadow-xs">
+              <img
+                src={folder.cover_url}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-transform group-hover:scale-110"
+              style={{
+                backgroundColor: `${folderColor}20`,
+                color: folderColor,
+              }}
+            >
+              <FolderIconBadge iconId={folder.icon} className="h-3.5 w-3.5" />
+            </div>
+          )}
           <span className="truncate">{folder.name}</span>
           {folder.is_shared && (
             <span title="Carpeta compartida en equipo" className="shrink-0">
@@ -222,6 +251,14 @@ export function FolderItem({
         initialIcon={folder.icon || 'folder'}
         initialColor={folder.color || '#3b82f6'}
         title="Editar Carpeta"
+      />
+
+      <GiphyPickerModal
+        isOpen={isGiphyModalOpen}
+        onClose={() => setIsGiphyModalOpen(false)}
+        onSelectGif={async (item) => {
+          await onUpdate(folder.id, { cover_url: item.originalUrl || item.previewUrl })
+        }}
       />
     </>
   )

@@ -12,6 +12,7 @@ interface NoteExtraMeta {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
+  cover_url?: string | null
   lock_pin?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
@@ -68,6 +69,7 @@ function enrichNoteWithMeta(note: Note): Note {
     is_pinned: note.is_pinned ?? meta?.is_pinned ?? false,
     tags: note.tags ?? meta?.tags ?? [],
     color: note.color !== undefined ? note.color : (meta?.color ?? null),
+    cover_url: note.cover_url !== undefined ? note.cover_url : (meta?.cover_url ?? null),
     lock_pin: note.lock_pin !== undefined ? note.lock_pin : (meta?.lock_pin ?? null),
     is_shared: note.is_shared ?? meta?.is_shared ?? false,
     shared_role: note.shared_role ?? meta?.shared_role ?? 'editor',
@@ -257,6 +259,7 @@ export const notesService = {
     if (updates.is_pinned !== undefined) metaUpdates.is_pinned = updates.is_pinned
     if (updates.tags !== undefined) metaUpdates.tags = updates.tags
     if (updates.color !== undefined) metaUpdates.color = updates.color
+    if (updates.cover_url !== undefined) metaUpdates.cover_url = updates.cover_url
     if (updates.lock_pin !== undefined) metaUpdates.lock_pin = updates.lock_pin
     if (updates.is_shared !== undefined) metaUpdates.is_shared = updates.is_shared
     if (updates.shared_role !== undefined) metaUpdates.shared_role = updates.shared_role

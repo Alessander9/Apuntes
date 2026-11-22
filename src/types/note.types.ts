@@ -12,6 +12,7 @@ export interface Note {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
+  cover_url?: string | null
   lock_pin?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
@@ -27,6 +28,7 @@ export type CreateNoteInput = {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
+  cover_url?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
   collaborators?: Collaborator[]
@@ -41,6 +43,7 @@ export type UpdateNoteInput = {
   is_pinned?: boolean
   tags?: string[]
   color?: string | null
+  cover_url?: string | null
   lock_pin?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole

@@ -1,9 +1,12 @@
 {
   "rewrites": [
     {
+      "source": "/api/giphy/(.*)",
+      "destination": "/api/giphy?path=$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
 }
-

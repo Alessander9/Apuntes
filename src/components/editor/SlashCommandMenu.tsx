@@ -9,11 +9,19 @@ import {
   ListOrdered,
   Minus,
   Image as ImageIcon,
+  Sparkles,
+  Calculator,
+  Scale,
 } from 'lucide-react'
+import {
+  parseAllFinanceLines,
+  formatAmountCompact,
+} from '@/lib/calculator'
 
 interface SlashCommandMenuProps {
   editor: Editor | null
   onRequestImageUpload: () => void
+  onRequestGiphyModal?: () => void
 }
 
 interface SlashOption {
@@ -25,7 +33,11 @@ interface SlashOption {
   run: (editor: Editor) => void
 }
 
-export function SlashCommandMenu({ editor, onRequestImageUpload }: SlashCommandMenuProps) {
+export function SlashCommandMenu({
+  editor,
+  onRequestImageUpload,
+  onRequestGiphyModal,
+}: SlashCommandMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -97,8 +109,45 @@ export function SlashCommandMenu({ editor, onRequestImageUpload }: SlashCommandM
         icon: <ImageIcon className="h-4 w-4 text-emerald-600" />,
         run: () => onRequestImageUpload(),
       },
+      {
+        id: 'giphy',
+        label: 'GIF animado',
+        description: 'Buscar e insertar GIF de GIPHY',
+        keywords: ['gif', 'giphy', 'sticker', 'meme', 'animacion'],
+        icon: <Sparkles className="h-4 w-4 text-pink-500" />,
+        run: () => onRequestGiphyModal?.(),
+      },
+      {
+        id: 'calc-total',
+        label: 'Calcular total / balance',
+        description: 'Calcula ingresos y egresos de las líneas anteriores',
+        keywords: ['calc', 'total', 'balance', 'suma', 'calcular', 'cuenta'],
+        icon: <Calculator className="h-4 w-4 text-emerald-500" />,
+        run: (ed) => {
+          const { state } = ed
+          const textBefore = state.doc.textBetween(0, state.selection.from, '\n')
+          const summary = parseAllFinanceLines(textBefore)
+          if (summary.items.length > 0) {
+            const formatted = formatAmountCompact(summary.balance)
+            ed.chain().focus().insertContent(`**Total:** ${formatted}`).run()
+          } else {
+            ed.chain().focus().insertContent('total = ').run()
+          }
+        },
+      },
+      {
+        id: 'finance-template',
+        label: 'Plantilla de Finanzas',
+        description: 'Ingresos y egresos con cálculo automático',
+        keywords: ['finanzas', 'presupuesto', 'ingresos', 'egresos', 'gastos', 'dinero'],
+        icon: <Scale className="h-4 w-4 text-blue-500" />,
+        run: (ed) => {
+          const sample = `mensualidad de tal cosa 240\npago de pagina web 690\ntotal = `
+          ed.chain().focus().insertContent(sample).run()
+        },
+      },
     ],
-    [onRequestImageUpload]
+    [onRequestImageUpload, onRequestGiphyModal]
   )
 
   const filteredOptions = useMemo(() => {

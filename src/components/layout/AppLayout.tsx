@@ -11,6 +11,7 @@ import { ContextMenu } from '@/components/ui/ContextMenu'
 import { CommandPalette } from '@/components/ui/CommandPalette'
 import { PinLockDialog } from '@/components/notes/PinLockDialog'
 import { ShareModal } from '@/components/collaboration/ShareModal'
+import { InstallPwaBanner } from '@/components/pwa/InstallPwaBanner'
 
 export function AppLayout() {
   const { fetchInitialData, mobileView, setMobileView, createNote, isLoading, errorMessage } =
@@ -123,6 +124,7 @@ export function AppLayout() {
       <CommandPalette />
       <PinLockDialog />
       <ShareModal />
+      <InstallPwaBanner />
     </div>
   )
 }

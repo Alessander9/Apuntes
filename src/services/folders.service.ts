@@ -15,6 +15,7 @@ const SHARED_FOLDERS_KEY = 'apuntes_shared_folders'
 type FolderMeta = {
   icon?: string
   color?: string
+  cover_url?: string | null
   is_shared?: boolean
   shared_role?: CollaboratorRole
   collaborators?: Collaborator[]
@@ -119,6 +120,7 @@ function getLocalFolders(): Folder[] {
       ...f,
       icon: f.icon || metaMap[f.id]?.icon || 'folder',
       color: f.color || metaMap[f.id]?.color || '#64748b',
+      cover_url: f.cover_url ?? metaMap[f.id]?.cover_url ?? null,
       is_shared: f.is_shared ?? metaMap[f.id]?.is_shared ?? false,
       shared_role: f.shared_role ?? metaMap[f.id]?.shared_role ?? 'editor',
       collaborators: f.collaborators ?? metaMap[f.id]?.collaborators ?? [],
@@ -278,6 +280,7 @@ export const foldersService = {
     const folderName = typeof input === 'string' ? input.trim() : input.name?.trim()
     const folderIcon = typeof input === 'object' ? input.icon : undefined
     const folderColor = typeof input === 'object' ? input.color : undefined
+    const folderCover = typeof input === 'object' ? input.cover_url : undefined
     const isShared = typeof input === 'object' ? input.is_shared : undefined
     const sharedRole = typeof input === 'object' ? input.shared_role : undefined
     const collaborators = typeof input === 'object' ? input.collaborators : undefined
@@ -286,6 +289,7 @@ export const foldersService = {
     const updatedMeta: FolderMeta = {
       icon: folderIcon || metaMap[id]?.icon || 'folder',
       color: folderColor || metaMap[id]?.color || '#64748b',
+      cover_url: folderCover !== undefined ? folderCover : metaMap[id]?.cover_url,
       is_shared: isShared !== undefined ? isShared : metaMap[id]?.is_shared,
       shared_role: sharedRole !== undefined ? sharedRole : metaMap[id]?.shared_role,
       collaborators: collaborators !== undefined ? collaborators : metaMap[id]?.collaborators,
@@ -298,6 +302,7 @@ export const foldersService = {
       if (folderName) folder.name = folderName
       if (folderIcon) folder.icon = folderIcon
       if (folderColor) folder.color = folderColor
+      if (folderCover !== undefined) folder.cover_url = folderCover
       folder.updated_at = new Date().toISOString()
       saveLocalFolders(localFolders)
     }

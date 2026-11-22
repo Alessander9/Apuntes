@@ -8,8 +8,8 @@ export const compressionService = {
    * - Ejecuta en Web Worker para evitar tirones en el editor.
    */
   async compressImage(file: File): Promise<File> {
-    // Si ya es un SVG o es muy pequeña (< 100KB), no necesita compresión
-    if (file.type === 'image/svg+xml' || file.size < 100 * 1024) {
+    // Si ya es un SVG, GIF animado o es muy pequeña (< 100KB), no necesita compresión
+    if (file.type === 'image/svg+xml' || file.type === 'image/gif' || file.size < 100 * 1024) {
       return file
     }
 

@@ -21,6 +21,7 @@ import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore } from '@/stores/contextMenu.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderList } from '@/components/folders/FolderList'
+import { InstallSidebarItem } from '@/components/pwa/InstallSidebarItem'
 
 export function Sidebar() {
   const {
@@ -355,6 +356,9 @@ export function Sidebar() {
 
         {/* Lista de Carpetas */}
         <FolderList />
+
+        {/* Botón PWA para Instalar en Móvil o PC */}
+        <InstallSidebarItem />
 
         {/* Papelera */}
         <div className="pt-4">

@@ -95,8 +95,15 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
     ? '🔒 Nota protegida con PIN'
     : extractPlainText(note.content).trim()
   const firstImage = isLocked ? null : extractFirstImage(note.content)
-  const taskStats = isLocked ? { total: 0, completed: 0 } : getTaskStats(note.content)
   const folder = folders.find((f) => f.id === note.folder_id)
+  const activeThumbnail = !isLocked ? (note.cover_url || firstImage || folder?.cover_url || null) : null
+  const isGif = Boolean(
+    activeThumbnail &&
+      (activeThumbnail.includes('.gif') ||
+        activeThumbnail.includes('giphy.com') ||
+        activeThumbnail.includes('image/gif'))
+  )
+  const taskStats = isLocked ? { total: 0, completed: 0 } : getTaskStats(note.content)
   const isShared = Boolean(note.is_shared || folder?.is_shared)
   const noteTitle = note.title.trim() || 'Sin título'
 
@@ -282,15 +289,16 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
       onClick={onSelect}
       onContextMenu={handleContextMenu}
       style={note.color ? { borderLeftColor: note.color, borderLeftWidth: '3.5px' } : undefined}
-      className={`group relative flex flex-col gap-1.5 rounded-xl p-3 cursor-pointer border transition-all ${
+      className={`group relative flex items-start gap-2.5 rounded-xl p-3 cursor-pointer border transition-all ${
         isActive
           ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-200/80 dark:border-blue-800/70 shadow-sm'
           : 'bg-white dark:bg-slate-800/70 border-transparent hover:bg-gray-50/90 dark:hover:bg-slate-800 hover:border-gray-200/60 dark:hover:border-slate-700'
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
+      {/* Contenido textual y metadatos a la izquierda */}
+      <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             {note.is_pinned && !note.is_deleted && (
               <Pin className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400 fill-blue-600 dark:fill-blue-400 rotate-45" />
             )}
@@ -313,96 +321,118 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
             </h3>
           </div>
 
-          <p
-            className={`mt-1 text-xs line-clamp-2 leading-relaxed ${
-              isLocked
-                ? 'text-amber-600/80 dark:text-amber-400/80 italic font-medium'
-                : 'text-gray-500 dark:text-slate-400'
-            }`}
-          >
-            {snippet ? (
-              <HighlightText text={snippet} query={isLocked ? '' : searchQuery} />
-            ) : (
-              'Nota vacía...'
-            )}
-          </p>
+          {/* Acciones rápidas (Fijar y Favorito) cuando no hay imagen */}
+          {!note.is_deleted && !activeThumbnail && (
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                onClick={handlePinClick}
+                title={note.is_pinned ? 'Desfijar nota' : 'Fijar arriba'}
+                className={`p-0.5 rounded hover:scale-110 transition-all ${
+                  note.is_pinned
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                }`}
+              >
+                <Pin className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={handleFavoriteClick}
+                title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                className={`p-0.5 rounded hover:scale-110 transition-all ${
+                  note.is_favorite
+                    ? 'text-amber-500 fill-amber-500'
+                    : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500' : ''}`} />
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Miniatura de imagen si la nota contiene imágenes */}
-        {firstImage && (
-          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-gray-200/80 dark:border-slate-700 bg-gray-100 dark:bg-slate-900">
+        <p
+          className={`text-xs line-clamp-2 leading-relaxed ${
+            isLocked
+              ? 'text-amber-600/80 dark:text-amber-400/80 italic font-medium'
+              : 'text-gray-500 dark:text-slate-400'
+          }`}
+        >
+          {snippet ? (
+            <HighlightText text={snippet} query={isLocked ? '' : searchQuery} />
+          ) : (
+            'Nota vacía...'
+          )}
+        </p>
+
+        {/* Etiquetas (#tags) y progreso de tareas */}
+        {((note.tags && note.tags.length > 0) || taskStats.total > 0) && !isLocked && (
+          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+            {taskStats.total > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
+                <CheckSquare className="h-2.5 w-2.5" />
+                {taskStats.completed}/{taskStats.total}
+              </span>
+            )}
+            {(note.tags || []).slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md bg-gray-100 dark:bg-slate-700/70 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:text-slate-300"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-0.5 flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500">
+          <span>{formatDate(note.updated_at)}</span>
+
+          {folder && (
+            <span className="flex items-center gap-1.5 rounded-md bg-gray-100 dark:bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-gray-600 dark:text-slate-300 truncate max-w-[125px]">
+              {folder.cover_url ? (
+                <img src={folder.cover_url} alt="" className="h-3 w-3 rounded-xs object-cover shrink-0" />
+              ) : (
+                <FolderIconBadge
+                  iconId={folder.icon}
+                  className="h-2.5 w-2.5 shrink-0"
+                  style={{ color: folder.color || '#64748b' }}
+                />
+              )}
+              <span className="truncate">{folder.name}</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Miniatura del GIF o imagen AL LADO (en el lateral derecho de la tarjeta) */}
+      {activeThumbnail && (
+        <div className="relative shrink-0 self-center">
+          <div className="h-16 w-16 sm:h-[68px] sm:w-[68px] overflow-hidden rounded-xl border border-gray-200/80 dark:border-slate-700 bg-gray-100 dark:bg-slate-900 shadow-xs">
             <img
-              src={firstImage}
+              src={activeThumbnail}
               alt=""
               className="h-full w-full object-cover"
               loading="lazy"
             />
+            {isGif && (
+              <span className="absolute bottom-1 right-1 rounded bg-black/60 backdrop-blur-xs px-1 py-0.2 text-[8px] font-black uppercase tracking-wider text-white">
+                GIF
+              </span>
+            )}
           </div>
-        )}
 
-        {/* Acciones rápidas en hover (Fijar y Favorito) */}
-        {!note.is_deleted && (
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              onClick={handlePinClick}
-              title={note.is_pinned ? 'Desfijar nota' : 'Fijar arriba'}
-              className={`p-0.5 rounded hover:scale-110 transition-all ${
-                note.is_pinned
-                  ? 'text-blue-600 dark:text-blue-400'
-                  : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
-              }`}
-            >
-              <Pin className="h-3.5 w-3.5" />
-            </button>
+          {/* Botón de favorito cuando hay imagen a la derecha */}
+          {!note.is_deleted && (
             <button
               onClick={handleFavoriteClick}
               title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-              className={`p-0.5 rounded hover:scale-110 transition-all ${
-                note.is_favorite
-                  ? 'text-amber-500 fill-amber-500'
-                  : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
-              }`}
+              className="absolute top-1 right-1 rounded-full p-0.5 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform"
             >
-              <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500' : ''}`} />
+              <Star className={`h-3 w-3 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* Etiquetas (#tags) y progreso de tareas */}
-      {((note.tags && note.tags.length > 0) || taskStats.total > 0) && !isLocked && (
-        <div className="flex flex-wrap items-center gap-1 pt-0.5">
-          {taskStats.total > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
-              <CheckSquare className="h-2.5 w-2.5" />
-              {taskStats.completed}/{taskStats.total}
-            </span>
           )}
-          {(note.tags || []).slice(0, 3).map((tag) => (
-            <span
-              key={tag}
-              className="rounded-md bg-gray-100 dark:bg-slate-700/70 px-1.5 py-0.5 text-[10px] font-medium text-gray-600 dark:text-slate-300"
-            >
-              #{tag}
-            </span>
-          ))}
         </div>
       )}
-
-      <div className="mt-0.5 flex items-center justify-between text-[11px] text-gray-400 dark:text-slate-500">
-        <span>{formatDate(note.updated_at)}</span>
-
-        {folder && (
-          <span className="flex items-center gap-1 rounded-md bg-gray-100 dark:bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-gray-600 dark:text-slate-300 truncate max-w-[125px]">
-            <FolderIconBadge
-              iconId={folder.icon}
-              className="h-2.5 w-2.5 shrink-0"
-              style={{ color: folder.color || '#64748b' }}
-            />
-            <span className="truncate">{folder.name}</span>
-          </span>
-        )}
-      </div>
     </div>
   )
 }
