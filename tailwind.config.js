@@ -23,6 +23,13 @@ export default {
           DEFAULT: "hsl(var(--accent, 220 14% 96%))",
           foreground: "hsl(var(--accent-foreground, 224 71% 4%))",
         },
+        surface: {
+          app: "hsl(var(--surface-app, var(--background)))",
+          sidebar: "hsl(var(--surface-sidebar, var(--muted)))",
+          card: "hsl(var(--surface-card, var(--background)))",
+          hover: "hsl(var(--surface-card-hover, var(--accent)))",
+          input: "hsl(var(--surface-input, var(--background)))",
+        },
       },
     },
   },

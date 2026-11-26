@@ -339,12 +339,21 @@ export function parseFinanceLine(line: string): FinanceItem | null {
   }
 }
 
+const financeSummaryCache = new Map<string, FinanceSummary>()
+const MAX_FINANCE_CACHE_SIZE = 100
+
 /**
- * Analiza un texto completo o bloque de líneas para calcular balance total
+ * Analiza un texto completo o bloque de líneas para calcular balance total con memoización por caché
  */
 export function parseAllFinanceLines(text: string): FinanceSummary {
   if (!text) {
     return { items: [], totalIncome: 0, totalExpense: 0, balance: 0 }
+  }
+
+  // Verificación de caché memoizada rápida
+  const cached = financeSummaryCache.get(text)
+  if (cached) {
+    return cached
   }
 
   const lines = text.split('\n')
@@ -364,12 +373,22 @@ export function parseAllFinanceLines(text: string): FinanceSummary {
     }
   }
 
-  return {
+  const result: FinanceSummary = {
     items,
     totalIncome: Math.round(totalIncome * 100) / 100,
     totalExpense: Math.round(totalExpense * 100) / 100,
     balance: Math.round((totalIncome - totalExpense) * 100) / 100,
   }
+
+  if (financeSummaryCache.size >= MAX_FINANCE_CACHE_SIZE) {
+    const firstKey = financeSummaryCache.keys().next().value
+    if (firstKey !== undefined) {
+      financeSummaryCache.delete(firstKey)
+    }
+  }
+  financeSummaryCache.set(text, result)
+
+  return result
 }
 
 /**

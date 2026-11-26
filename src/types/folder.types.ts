@@ -6,6 +6,12 @@ export interface Collaborator {
   added_at: string
 }
 
+export interface ShareConfig {
+  is_shared: boolean
+  shared_role: CollaboratorRole
+  collaborators: Collaborator[]
+}
+
 export interface Folder {
   id: string
   user_id: string

@@ -13,10 +13,12 @@ import {
   Users,
   LogIn,
   X,
+  Palette,
 } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore } from '@/stores/theme.store'
+import { useThemeStore, type ThemePalette } from '@/stores/theme.store'
 import { useConfirmStore } from '@/stores/confirm.store'
 import { useContextMenuStore } from '@/stores/contextMenu.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
@@ -35,10 +37,26 @@ export function Sidebar() {
     setMobileView,
   } = useWorkspaceStore()
   const { user, signOut } = useAuthStore()
-  const { theme, toggleTheme, toggleSidebar, setCommandPaletteOpen } = useThemeStore()
+  const { theme, toggleTheme, toggleSidebar, setCommandPaletteOpen, palette, setPalette } =
+    useThemeStore()
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
   const { openJoinModal } = useShareModalStore()
+
+  const [isPaletteMenuOpen, setIsPaletteMenuOpen] = useState(false)
+  const paletteMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (paletteMenuRef.current && !paletteMenuRef.current.contains(event.target as Node)) {
+        setIsPaletteMenuOpen(false)
+      }
+    }
+    if (isPaletteMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+      return () => document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [isPaletteMenuOpen])
 
   const allNotes = notes.filter((n) => !n.is_deleted)
   const favoriteNotes = notes.filter((n) => !n.is_deleted && n.is_favorite)
@@ -181,24 +199,70 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="flex h-full w-full flex-col border-r border-gray-200 dark:border-slate-800 bg-gray-50/70 dark:bg-slate-900 p-3 select-none transition-colors">
+    <aside className="flex h-full w-full flex-col border-r border-border bg-surface-sidebar p-3 select-none transition-colors">
       {/* Brand / Header + Botones Dark Mode y Colapsar */}
       <div className="flex items-center justify-between px-2 py-2">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-sm shadow-sm">
             N
           </div>
-          <span className="font-semibold text-gray-800 dark:text-slate-100 text-base tracking-tight">
+          <span className="font-semibold text-foreground text-base tracking-tight">
             Apuntes
           </span>
         </div>
 
         <div className="flex items-center gap-0.5">
+          {/* Selector de Paletas */}
+          <div className="relative" ref={paletteMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsPaletteMenuOpen(!isPaletteMenuOpen)}
+              title="Cambiar tema visual (Midnight, Obsidian, Sepia, Light)"
+              className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
+            >
+              <Palette className="h-4 w-4" />
+            </button>
+
+            {isPaletteMenuOpen && (
+              <div className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-border bg-surface-card p-1 shadow-xl text-xs backdrop-blur-md">
+                <div className="px-2 py-1 font-semibold text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Tema visual
+                </div>
+                {[
+                  { id: 'midnight' as ThemePalette, label: 'Midnight Navy', icon: '🌌' },
+                  { id: 'obsidian' as ThemePalette, label: 'Obsidian OLED', icon: '🖤' },
+                  { id: 'sepia' as ThemePalette, label: 'Warm Sepia', icon: '📜' },
+                  { id: 'light' as ThemePalette, label: 'Paper Light', icon: '☀️' },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setPalette(item.id)
+                      setIsPaletteMenuOpen(false)
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 transition-colors ${
+                      palette === item.id
+                        ? 'bg-primary text-primary-foreground font-medium'
+                        : 'text-foreground hover:bg-surface-hover'
+                    }`}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span>{item.icon}</span>
+                      <span>{item.label}</span>
+                    </span>
+                    {palette === item.id && <span className="text-[10px]">✓</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={toggleTheme}
-            title={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            className="rounded-lg p-1.5 text-gray-500 dark:text-slate-400 hover:bg-gray-200/70 dark:hover:bg-slate-800 hover:text-gray-800 dark:hover:text-amber-300 transition-colors"
+            title={theme === 'dark' ? 'Alternar a modo claro' : 'Alternar a modo oscuro'}
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4 text-amber-400" />
@@ -211,7 +275,7 @@ export function Sidebar() {
             type="button"
             onClick={toggleSidebar}
             title="Ocultar barra lateral (Ctrl + \)"
-            className="hidden md:inline-flex rounded-lg p-1.5 text-gray-400 dark:text-slate-500 hover:bg-gray-200/70 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition-colors"
+            className="hidden md:inline-flex rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -220,7 +284,7 @@ export function Sidebar() {
             type="button"
             onClick={() => setMobileView('list')}
             title="Cerrar menú"
-            className="md:hidden rounded-lg p-1.5 text-gray-500 dark:text-slate-400 hover:bg-gray-200/70 dark:hover:bg-slate-800 transition-colors"
+            className="md:hidden rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>

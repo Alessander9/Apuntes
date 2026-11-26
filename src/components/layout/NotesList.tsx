@@ -110,7 +110,7 @@ export function NotesList() {
       : filteredNotes
 
   return (
-    <div className="flex h-full w-full flex-col border-r border-gray-200 dark:border-slate-800 bg-gray-50/30 dark:bg-slate-900/60 transition-colors">
+    <div className="flex h-full w-full flex-col border-r border-border bg-surface-sidebar/50 transition-colors">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-200/80 dark:border-slate-800 px-3.5 py-3">
         <div className="flex items-center gap-1.5 min-w-0">

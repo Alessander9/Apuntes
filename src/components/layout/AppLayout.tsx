@@ -152,7 +152,7 @@ export function AppLayout() {
   ])
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 transition-colors">
+    <div className="flex h-screen w-screen overflow-hidden bg-surface-app text-foreground transition-colors">
       {/* Banner de aviso si falta configurar las llaves de Supabase en .env */}
       {!isSupabaseConfigured && (
         <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-xs font-medium text-white shadow-md">

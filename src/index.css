@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root, [data-theme="light"] {
   --background: 0 0% 100%;
   --foreground: 222 47% 11%;
   --muted: 210 40% 96.1%;
@@ -12,18 +12,62 @@
   --primary-foreground: 210 40% 98%;
   --accent: 210 40% 96.1%;
   --accent-foreground: 222.2 47.4% 11.2%;
+  --surface-app: 210 40% 98%;
+  --surface-sidebar: 210 40% 95%;
+  --surface-card: 0 0% 100%;
+  --surface-card-hover: 210 40% 96.1%;
+  --surface-input: 0 0% 100%;
 }
 
-.dark {
-  --background: 222 47% 5%;
+.dark, [data-theme="midnight"] {
+  --background: 222 47% 7%;
   --foreground: 210 40% 98%;
-  --muted: 217 33% 12%;
+  --muted: 222 47% 10%;
   --muted-foreground: 215 20% 65%;
   --border: 217 33% 18%;
   --primary: 217 91% 60%;
   --primary-foreground: 222 47% 11%;
   --accent: 217 33% 15%;
   --accent-foreground: 210 40% 98%;
+  --surface-app: 222 47% 7%;
+  --surface-sidebar: 222 47% 5%;
+  --surface-card: 223 39% 11%;
+  --surface-card-hover: 223 35% 15%;
+  --surface-input: 222 47% 9%;
+}
+
+[data-theme="obsidian"] {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 98%;
+  --muted: 0 0% 8%;
+  --muted-foreground: 0 0% 60%;
+  --border: 0 0% 16%;
+  --primary: 217 91% 60%;
+  --primary-foreground: 0 0% 0%;
+  --accent: 0 0% 14%;
+  --accent-foreground: 0 0% 98%;
+  --surface-app: 0 0% 2%;
+  --surface-sidebar: 0 0% 0%;
+  --surface-card: 0 0% 6%;
+  --surface-card-hover: 0 0% 11%;
+  --surface-input: 0 0% 5%;
+}
+
+[data-theme="sepia"] {
+  --background: 40 33% 96%;
+  --foreground: 30 20% 18%;
+  --muted: 38 28% 91%;
+  --muted-foreground: 30 12% 45%;
+  --border: 35 20% 83%;
+  --primary: 24 75% 45%;
+  --primary-foreground: 40 33% 98%;
+  --accent: 38 28% 90%;
+  --accent-foreground: 30 20% 18%;
+  --surface-app: 40 33% 96%;
+  --surface-sidebar: 38 28% 92%;
+  --surface-card: 40 40% 99%;
+  --surface-card-hover: 38 25% 90%;
+  --surface-input: 40 40% 99%;
 }
 
 * {

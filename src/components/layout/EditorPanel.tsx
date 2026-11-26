@@ -91,7 +91,7 @@ export function EditorPanel() {
 
   if (!activeNote) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-white dark:bg-slate-900 p-6 text-center text-gray-400 dark:text-slate-500 transition-colors">
+      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-app p-6 text-center text-muted-foreground transition-colors">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 mb-4 shadow-sm">
           <FileText className="h-8 w-8 text-gray-300 dark:text-slate-600" />
         </div>
@@ -118,7 +118,7 @@ export function EditorPanel() {
   const stats = getNoteStats(activeNote.content)
 
   return (
-    <div className="flex h-full w-full flex-col bg-white dark:bg-slate-900 transition-colors">
+    <div className="flex h-full w-full flex-col bg-surface-app transition-colors">
       {/* Top Bar / Header de la Nota */}
       <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-gray-100 dark:border-slate-800 px-3 sm:px-4 py-2">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">

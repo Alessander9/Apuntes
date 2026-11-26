@@ -14,6 +14,7 @@ import {
   CornerDownLeft,
   Users,
   LogIn,
+  Palette,
 } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -35,6 +36,8 @@ export function CommandPalette() {
     setCommandPaletteOpen,
     theme,
     toggleTheme,
+    palette,
+    setPalette,
     isFocusMode,
     toggleFocusMode,
     isSidebarCollapsed,
@@ -115,8 +118,8 @@ export function CommandPalette() {
       {
         id: 'act-theme',
         category: 'Acciones rápidas',
-        label: theme === 'dark' ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro',
-        subtitle: 'Apariencia visual',
+        label: theme === 'dark' ? 'Alternar a Modo Claro' : 'Alternar a Modo Oscuro',
+        subtitle: `Tema actual: ${palette.toUpperCase()}`,
         icon:
           theme === 'dark' ? (
             <Sun className="h-4 w-4 text-amber-400" />
@@ -125,6 +128,50 @@ export function CommandPalette() {
           ),
         onSelect: () => {
           toggleTheme()
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-palette-midnight',
+        category: 'Acciones rápidas',
+        label: 'Tema: Midnight Navy',
+        subtitle: 'Azul nocturno moderno y elegante',
+        icon: <Palette className="h-4 w-4 text-blue-400" />,
+        onSelect: () => {
+          setPalette('midnight')
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-palette-obsidian',
+        category: 'Acciones rápidas',
+        label: 'Tema: Obsidian OLED',
+        subtitle: 'Negro puro para pantallas OLED y máximo contraste',
+        icon: <Palette className="h-4 w-4 text-zinc-400" />,
+        onSelect: () => {
+          setPalette('obsidian')
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-palette-sepia',
+        category: 'Acciones rápidas',
+        label: 'Tema: Warm Sepia',
+        subtitle: 'Tono crema cálido editorial para lectura relajada',
+        icon: <Palette className="h-4 w-4 text-amber-600" />,
+        onSelect: () => {
+          setPalette('sepia')
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-palette-light',
+        category: 'Acciones rápidas',
+        label: 'Tema: Paper Clean Light',
+        subtitle: 'Blanco minimalista nítido estilo Apple Notes',
+        icon: <Sun className="h-4 w-4 text-amber-500" />,
+        onSelect: () => {
+          setPalette('light')
           setCommandPaletteOpen(false)
         },
       },
@@ -216,6 +263,8 @@ export function CommandPalette() {
     isFocusMode,
     isSidebarCollapsed,
     theme,
+    palette,
+    setPalette,
     folders,
     notes,
     createNote,
