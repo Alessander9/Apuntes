@@ -5,13 +5,37 @@ import { FolderItem } from './FolderItem'
 import { CreateFolderDialog } from './CreateFolderDialog'
 
 export function FolderList() {
-  const { folders, notes, filter, setFilter, createFolder, updateFolder, deleteFolder } =
+  const { folders, notes, filter, setFilter, createFolder, updateFolder, deleteFolder, reorderFolders } =
     useWorkspaceStore()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [dragOverFolderIndex, setDragOverFolderIndex] = useState<number | null>(null)
 
   // Contar notas activas por carpeta
   const getNoteCount = (folderId: string) => {
     return notes.filter((n) => !n.is_deleted && n.folder_id === folderId).length
+  }
+
+  const handleDragStartFolder = (e: React.DragEvent, index: number) => {
+    e.dataTransfer.setData('application/folder-index', String(index))
+  }
+
+  const handleDragOverFolder = (e: React.DragEvent, index: number) => {
+    if (e.dataTransfer.types.includes('application/folder-index')) {
+      e.preventDefault()
+      setDragOverFolderIndex(index)
+    }
+  }
+
+  const handleDropFolder = (e: React.DragEvent, targetIndex: number) => {
+    const raw = e.dataTransfer.getData('application/folder-index')
+    if (raw !== '') {
+      e.preventDefault()
+      const sourceIndex = parseInt(raw, 10)
+      if (!isNaN(sourceIndex) && sourceIndex !== targetIndex) {
+        reorderFolders(sourceIndex, targetIndex)
+      }
+    }
+    setDragOverFolderIndex(null)
   }
 
   return (
@@ -33,18 +57,30 @@ export function FolderList() {
         {folders.length === 0 ? (
           <p className="px-2.5 py-1.5 text-xs text-gray-400 italic">No hay carpetas</p>
         ) : (
-          folders.map((folder) => {
+          folders.map((folder, idx) => {
             const isActive = filter.type === 'folder' && filter.folderId === folder.id
+            const isTarget = dragOverFolderIndex === idx
             return (
-              <FolderItem
+              <div
                 key={folder.id}
-                folder={folder}
-                noteCount={getNoteCount(folder.id)}
-                isActive={isActive}
-                onSelect={() => setFilter({ type: 'folder', folderId: folder.id })}
-                onUpdate={updateFolder}
-                onDelete={deleteFolder}
-              />
+                draggable
+                onDragStart={(e) => handleDragStartFolder(e, idx)}
+                onDragOver={(e) => handleDragOverFolder(e, idx)}
+                onDragLeave={() => setDragOverFolderIndex(null)}
+                onDrop={(e) => handleDropFolder(e, idx)}
+                className={`transition-all rounded-xl ${
+                  isTarget ? 'border-t-2 border-blue-500 pt-1' : ''
+                }`}
+              >
+                <FolderItem
+                  folder={folder}
+                  noteCount={getNoteCount(folder.id)}
+                  isActive={isActive}
+                  onSelect={() => setFilter({ type: 'folder', folderId: folder.id })}
+                  onUpdate={updateFolder}
+                  onDelete={deleteFolder}
+                />
+              </div>
             )
           })
         )}

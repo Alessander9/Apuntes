@@ -1,6 +1,7 @@
 import { foldersService } from '@/services/folders.service'
 import { notesService } from '@/services/notes.service'
 import { collaborationService, type OnlinePeer } from '@/services/collaboration.service'
+import { historyService } from '@/services/history.service'
 import { useAuthStore } from '@/stores/auth.store'
 import type {
   Folder,
@@ -9,7 +10,7 @@ import type {
   Collaborator,
   CollaboratorRole,
 } from '@/types/folder.types'
-import type { Note, NoteFilter, NoteSortBy, UpdateNoteInput } from '@/types/note.types'
+import type { Note, NoteFilter, NoteSortBy, NotesViewMode, UpdateNoteInput } from '@/types/note.types'
 import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
 
@@ -30,6 +31,7 @@ interface WorkspaceState {
   // UI & Sync
   syncStatus: SyncStatus
   mobileView: MobileView
+  viewMode: NotesViewMode
   isLoading: boolean
   errorMessage: string | null
 
@@ -37,6 +39,7 @@ interface WorkspaceState {
   setFilter: (filter: NoteFilter) => void
   setSearchQuery: (query: string) => void
   setSortBy: (sortBy: NoteSortBy) => void
+  setViewMode: (viewMode: NotesViewMode) => void
   setActiveNoteId: (id: string | null) => void
   setMobileView: (view: MobileView) => void
   setSyncStatus: (status: SyncStatus) => void
@@ -44,6 +47,7 @@ interface WorkspaceState {
   lockNoteSession: (id: string) => void
 
   // Carga inicial y colaboración
+  reorderFolders: (startIndex: number, endIndex: number) => void
   fetchInitialData: () => Promise<void>
   shareFolder: (
     folderId: string,
@@ -71,7 +75,7 @@ interface WorkspaceState {
   deleteFolder: (id: string) => Promise<void>
 
   // Operaciones de Notas
-  createNote: (folderId?: string | null) => Promise<Note>
+  createNote: (folderId?: string | null, template?: { title: string; content: JSONContent }) => Promise<Note>
   updateNoteLocal: (id: string, updates: Partial<Note>) => void
   saveNoteRemote: (id: string, updates: UpdateNoteInput) => Promise<void>
   duplicateNote: (note: Note) => Promise<Note>
@@ -91,6 +95,20 @@ interface WorkspaceState {
   getFilteredNotes: () => Note[]
 }
 
+const NOTES_VIEW_MODE_KEY = 'apuntes_notes_view_mode'
+
+function getInitialViewMode(): NotesViewMode {
+  try {
+    const saved = localStorage.getItem(NOTES_VIEW_MODE_KEY) as NotesViewMode | null
+    if (saved === 'list' || saved === 'cards' || saved === 'compact' || saved === 'kanban') {
+      return saved
+    }
+  } catch {
+    // ignorar
+  }
+  return 'list'
+}
+
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -104,8 +122,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   onlinePeers: [],
   syncStatus: 'idle',
   mobileView: 'list',
+  viewMode: getInitialViewMode(),
   isLoading: false,
   errorMessage: null,
+
+  reorderFolders: (startIndex, endIndex) => {
+    const list = [...get().folders]
+    const [moved] = list.splice(startIndex, 1)
+    if (moved) {
+      list.splice(endIndex, 0, moved)
+      set({ folders: list })
+    }
+  },
 
   setFilter: (filter) => {
     set({ filter, searchQuery: '' })
@@ -115,6 +143,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   setSortBy: (sortBy) => set({ sortBy }),
+  setViewMode: (viewMode) => {
+    try {
+      localStorage.setItem(NOTES_VIEW_MODE_KEY, viewMode)
+    } catch {
+      // ignorar
+    }
+    set({ viewMode })
+  },
   unlockNoteSession: (id) =>
     set((s) => ({
       unlockedNoteIds: s.unlockedNoteIds.includes(id)
@@ -339,7 +375,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     })
   },
 
-  createNote: async (folderId) => {
+  createNote: async (folderId, template) => {
     const currentFilter = get().filter
     const targetFolderId =
       folderId !== undefined
@@ -348,13 +384,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ? currentFilter.folderId
         : null
 
-    const newNote = await notesService.createNote({ folder_id: targetFolderId })
+    const newNote = await notesService.createNote({
+      folder_id: targetFolderId,
+      title: template?.title || '',
+      content: template?.content || undefined,
+    })
     set((state) => ({
       notes: [newNote, ...state.notes],
       activeNoteId: newNote.id,
       mobileView: 'editor',
       syncStatus: 'saved',
     }))
+    historyService.saveSnapshot(newNote)
     return newNote
   },
 
@@ -402,6 +443,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
               : n
           ),
         }))
+
+        historyService.saveSnapshot(latestNote)
 
         // Si la nota o su carpeta está compartida, emitir actualización en tiempo real
         const updatedLocal = get().notes.find((n) => n.id === id)

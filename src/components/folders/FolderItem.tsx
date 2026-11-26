@@ -29,9 +29,10 @@ export function FolderItem({
   const [showMenu, setShowMenu] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isGiphyModalOpen, setIsGiphyModalOpen] = useState(false)
+  const [isDragOver, setIsDragOver] = useState(false)
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
-  const { createNote, setFilter } = useWorkspaceStore()
+  const { createNote, setFilter, moveNoteToFolder } = useWorkspaceStore()
   const { openShareFolder } = useShareModalStore()
 
   const folderColor = folder.color || '#64748b'
@@ -131,13 +132,37 @@ export function FolderItem({
     )
   }
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (!isDragOver) setIsDragOver(true)
+  }
+
+  const handleDragLeave = () => {
+    setIsDragOver(false)
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    const noteId = e.dataTransfer.getData('text/plain')
+    if (noteId) {
+      await moveNoteToFolder(noteId, folder.id)
+    }
+  }
+
   return (
     <>
       <div
         onClick={onSelect}
         onContextMenu={handleContextMenu}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
         className={`group relative flex items-center justify-between rounded-xl px-2.5 py-1.5 text-sm font-medium cursor-pointer transition-all ${
-          isActive
+          isDragOver
+            ? 'ring-2 ring-blue-500 bg-blue-100/70 dark:bg-blue-900/50 scale-[1.02] shadow-sm'
+            : isActive
             ? 'bg-blue-50/90 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold shadow-xs'
             : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
         }`}

@@ -31,10 +31,13 @@ import { usePinDialogStore } from '@/stores/pinDialog.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
 
-interface NoteItemProps {
+export interface NoteItemProps {
   note: Note
   isActive: boolean
   onSelect: () => void
+  variant?: 'list' | 'cards' | 'compact'
+  draggable?: boolean
+  onDragStart?: (e: React.DragEvent) => void
 }
 
 function HighlightText({ text, query }: { text: string; query: string }) {
@@ -71,7 +74,14 @@ const NOTE_ACCENT_COLORS = [
   { label: 'Violeta', value: '#8b5cf6' },
 ]
 
-export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
+export function NoteItem({
+  note,
+  isActive,
+  onSelect,
+  variant = 'list',
+  draggable = true,
+  onDragStart,
+}: NoteItemProps) {
   const {
     toggleFavorite,
     togglePin,
@@ -284,8 +294,152 @@ export function NoteItem({ note, isActive, onSelect }: NoteItemProps) {
     openContextMenu(e.clientX, e.clientY, menuItems, noteTitle)
   }
 
+  const handleDragStart = (e: React.DragEvent) => {
+    e.dataTransfer.setData('text/plain', note.id)
+    e.dataTransfer.setData('application/json', JSON.stringify({ noteId: note.id }))
+    onDragStart?.(e)
+  }
+
+  // Vista Compacta (Máxima densidad, 1 sola línea por nota)
+  if (variant === 'compact') {
+    return (
+      <div
+        draggable={draggable}
+        onDragStart={handleDragStart}
+        onClick={onSelect}
+        onContextMenu={handleContextMenu}
+        className={`group relative flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-1.5 cursor-pointer transition-all border ${
+          isActive
+            ? 'border-blue-500 bg-blue-50/80 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 shadow-2xs font-medium'
+            : 'border-transparent hover:bg-gray-100/70 dark:hover:bg-slate-800/60 text-gray-700 dark:text-slate-300'
+        }`}
+        style={note.color ? { borderLeftColor: note.color, borderLeftWidth: '3px' } : undefined}
+      >
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          {note.is_pinned && (
+            <Pin className="h-3 w-3 shrink-0 text-blue-600 dark:text-blue-400 fill-blue-600 rotate-45" />
+          )}
+          {note.lock_pin && <Lock className="h-3 w-3 shrink-0 text-amber-500" />}
+          {folder ? (
+            folder.cover_url ? (
+              <img src={folder.cover_url} alt="" className="h-3.5 w-3.5 rounded-xs object-cover shrink-0" />
+            ) : (
+              <FolderIconBadge
+                iconId={folder.icon}
+                className="h-3.5 w-3.5 shrink-0"
+                style={{ color: folder.color || '#64748b' }}
+              />
+            )
+          ) : (
+            <div className="h-1.5 w-1.5 rounded-full bg-gray-300 dark:bg-slate-600 shrink-0" />
+          )}
+          <span className={`text-xs truncate ${note.title ? 'font-medium text-gray-800 dark:text-slate-100' : 'text-gray-400 italic'}`}>
+            <HighlightText text={noteTitle} query={searchQuery} />
+          </span>
+          {(note.tags || []).slice(0, 1).map((t) => (
+            <span key={t} className="text-[9px] bg-gray-100 dark:bg-slate-800 text-gray-500 px-1 py-0.2 rounded shrink-0">
+              #{t}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-400 dark:text-slate-500">
+          <span>{formatDate(note.updated_at)}</span>
+          {note.is_favorite && <Star className="h-3 w-3 text-amber-400 fill-amber-400" />}
+        </div>
+      </div>
+    )
+  }
+
+  // Vista Tarjetas / Galería (Masonry Grid con portada/GIF superior)
+  if (variant === 'cards') {
+    return (
+      <div
+        draggable={draggable}
+        onDragStart={handleDragStart}
+        onClick={onSelect}
+        onContextMenu={handleContextMenu}
+        className={`group relative flex flex-col justify-between rounded-2xl border transition-all cursor-pointer overflow-hidden ${
+          isActive
+            ? 'border-blue-500 ring-2 ring-blue-500/20 bg-white dark:bg-slate-800 shadow-md'
+            : 'border-gray-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-gray-300 dark:hover:border-slate-700 hover:shadow-md'
+        }`}
+        style={note.color ? { borderTopColor: note.color, borderTopWidth: '4px' } : undefined}
+      >
+        {activeThumbnail && (
+          <div className="relative h-28 w-full overflow-hidden bg-gray-100 dark:bg-slate-800 shrink-0">
+            <img
+              src={activeThumbnail}
+              alt=""
+              className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+            />
+            {isGif && (
+              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 backdrop-blur-xs px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-white">
+                GIF
+              </span>
+            )}
+            {!note.is_deleted && (
+              <button
+                onClick={handleFavoriteClick}
+                className="absolute top-1.5 right-1.5 rounded-full p-1 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform"
+              >
+                <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="p-3 flex-1 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-1.5 mb-1">
+              <div className="flex items-center gap-1.5 truncate">
+                {note.is_pinned && <Pin className="h-3 w-3 text-blue-600 dark:text-blue-400 fill-blue-600 rotate-45 shrink-0" />}
+                {note.lock_pin && <Lock className="h-3 w-3 text-amber-500 shrink-0" />}
+                <h3 className={`text-xs font-bold truncate ${note.title ? 'text-gray-900 dark:text-slate-100' : 'text-gray-400 italic'}`}>
+                  <HighlightText text={noteTitle} query={searchQuery} />
+                </h3>
+              </div>
+              {!activeThumbnail && !note.is_deleted && (
+                <button onClick={handleFavoriteClick} className="p-0.5 shrink-0">
+                  <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500 text-amber-500' : 'text-gray-300 dark:text-slate-600'}`} />
+                </button>
+              )}
+            </div>
+
+            <p className="text-[11px] text-gray-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-2">
+              {snippet ? <HighlightText text={snippet} query={isLocked ? '' : searchQuery} /> : 'Nota vacía...'}
+            </p>
+          </div>
+
+          <div>
+            {(note.tags || []).length > 0 && (
+              <div className="flex flex-wrap gap-1 mb-2">
+                {(note.tags || []).slice(0, 2).map((t) => (
+                  <span key={t} className="text-[9px] rounded bg-gray-100 dark:bg-slate-800 text-gray-500 px-1 py-0.2">
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-1 border-t border-gray-100 dark:border-slate-800 text-[10px] text-gray-400 dark:text-slate-500">
+              <span>{formatDate(note.updated_at)}</span>
+              {folder && (
+                <span className="truncate max-w-[80px] font-medium" style={{ color: folder.color || undefined }}>
+                  {folder.name}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
+      draggable={draggable}
+      onDragStart={handleDragStart}
       onClick={onSelect}
       onContextMenu={handleContextMenu}
       style={note.color ? { borderLeftColor: note.color, borderLeftWidth: '3.5px' } : undefined}

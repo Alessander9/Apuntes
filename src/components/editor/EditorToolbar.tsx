@@ -14,6 +14,8 @@ import {
   Columns,
   Sparkles,
   Calculator,
+  Lightbulb,
+  ChevronDown,
 } from 'lucide-react'
 
 interface EditorToolbarProps {
@@ -150,6 +152,30 @@ export function EditorToolbar({
         title="Separador"
       >
         <Minus className="h-4 w-4" />
+      </button>
+
+      {/* Botón para caja destacada / Callout */}
+      <button
+        type="button"
+        onClick={() => (editor.chain().focus() as any).toggleCallout({ type: 'info', icon: '💡' }).run()}
+        className={`rounded p-1.5 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors ${
+          editor.isActive('callout') ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400' : ''
+        }`}
+        title="Caja destacada / Callout (Aviso)"
+      >
+        <Lightbulb className="h-4 w-4" />
+      </button>
+
+      {/* Botón para bloque desplegable / Toggle */}
+      <button
+        type="button"
+        onClick={() => (editor.chain().focus() as any).insertToggleBlock({ title: 'Haz clic para desplegar...' }).run()}
+        className={`rounded p-1.5 text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors ${
+          editor.isActive('toggleBlock') ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400' : ''
+        }`}
+        title="Lista desplegable / Toggle (Detalles colapsables)"
+      >
+        <ChevronDown className="h-4 w-4" />
       </button>
 
       <div className="h-4 w-[1px] bg-gray-200 dark:bg-slate-700 mx-1" />

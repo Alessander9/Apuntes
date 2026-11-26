@@ -12,6 +12,8 @@ import {
   Sparkles,
   Calculator,
   Scale,
+  Lightbulb,
+  ChevronDown,
 } from 'lucide-react'
 import {
   parseAllFinanceLines,
@@ -45,6 +47,22 @@ export function SlashCommandMenu({
 
   const options = useMemo<SlashOption[]>(
     () => [
+      {
+        id: 'callout',
+        label: 'Caja destacada / Callout',
+        description: 'Bloque con fondo suave, borde e icono personalizable',
+        keywords: ['callout', 'aviso', 'nota', 'alerta', 'caja', 'destacado', 'info'],
+        icon: <Lightbulb className="h-4 w-4 text-amber-500" />,
+        run: (ed) => (ed.chain().focus() as any).setCallout({ type: 'info', icon: '💡' }).run(),
+      },
+      {
+        id: 'toggle',
+        label: 'Lista desplegable / Toggle',
+        description: 'Bloque colapsable para ocultar y mostrar detalles',
+        keywords: ['toggle', 'desplegable', 'acordeon', 'colapsar', 'detalles'],
+        icon: <ChevronDown className="h-4 w-4 text-purple-500" />,
+        run: (ed) => (ed.chain().focus() as any).insertToggleBlock({ title: 'Haz clic para desplegar...' }).run(),
+      },
       {
         id: 'task',
         label: 'Lista de tareas',

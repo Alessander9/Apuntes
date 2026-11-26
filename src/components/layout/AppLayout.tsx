@@ -14,7 +14,7 @@ import { ShareModal } from '@/components/collaboration/ShareModal'
 import { InstallPwaBanner } from '@/components/pwa/InstallPwaBanner'
 
 export function AppLayout() {
-  const { fetchInitialData, mobileView, setMobileView, createNote, isLoading, errorMessage } =
+  const { fetchInitialData, mobileView, setMobileView, createNote, isLoading, errorMessage, viewMode } =
     useWorkspaceStore()
   const {
     initTheme,
@@ -121,20 +121,35 @@ export function AppLayout() {
       } else if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
         e.preventDefault()
         toggleSidebar()
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+      } else if (
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') ||
+        e.key === 'F11'
+      ) {
         e.preventDefault()
         toggleFocusMode()
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         createNote()
-      } else if (e.key === 'Escape' && mobileView === 'editor') {
-        setMobileView('list')
+      } else if (e.key === 'Escape') {
+        if (isFocusMode) {
+          toggleFocusMode()
+        } else if (mobileView === 'editor') {
+          setMobileView('list')
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [mobileView, createNote, setMobileView, toggleCommandPalette, toggleSidebar, toggleFocusMode])
+  }, [
+    mobileView,
+    createNote,
+    setMobileView,
+    toggleCommandPalette,
+    toggleSidebar,
+    toggleFocusMode,
+    isFocusMode,
+  ])
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 transition-colors">
@@ -200,13 +215,19 @@ export function AppLayout() {
           </div>
         )}
         {!isFocusMode && (
-          <div className="w-80 shrink-0 h-full transition-all duration-200">
+          <div
+            className={`${
+              viewMode === 'kanban' ? 'flex-1' : 'w-80 shrink-0'
+            } h-full transition-all duration-200`}
+          >
             <NotesList />
           </div>
         )}
-        <main className="flex-1 h-full min-w-0">
-          <EditorPanel />
-        </main>
+        {!isFocusMode && viewMode !== 'kanban' && (
+          <main className="flex-1 h-full min-w-0">
+            <EditorPanel />
+          </main>
+        )}
       </div>
 
       {/* Disposición Móvil (Muestra 1 columna a la vez según mobileView) */}

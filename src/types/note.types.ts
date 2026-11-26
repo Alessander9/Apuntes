@@ -52,6 +52,8 @@ export type UpdateNoteInput = {
 
 export type NoteSortBy = 'updated_desc' | 'created_desc' | 'title_asc'
 
+export type NotesViewMode = 'list' | 'cards' | 'compact' | 'kanban'
+
 export type NoteFilter = 
   | { type: 'all' }
   | { type: 'favorites' }

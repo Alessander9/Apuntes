@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import {
   parseAllFinanceLines,
@@ -12,7 +12,9 @@ import {
   Plus,
   X,
   Calculator,
+  BarChart3,
 } from 'lucide-react'
+import { FinanceChartsModal } from './FinanceChartsModal'
 
 interface FinanceSummaryBarProps {
   editor: Editor | null
@@ -25,6 +27,7 @@ export function FinanceSummaryBar({
   forceOpen = false,
   onToggleForceOpen,
 }: FinanceSummaryBarProps) {
+  const [showChartsModal, setShowChartsModal] = useState(false)
   // Extraer texto plano del editor para analizar líneas financieras
   const plainText = editor?.getText() || ''
 
@@ -149,6 +152,16 @@ total =
               >
                 <span>Desglose</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setShowChartsModal(true)}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors shadow-2xs"
+                title="Ver gráficos interactivos de ingresos vs egresos y exportar CSV"
+              >
+                <BarChart3 className="h-3 w-3" />
+                <span>Gráficos</span>
+              </button>
             </>
           ) : (
             <button
@@ -173,6 +186,14 @@ total =
           )}
         </div>
       </div>
+
+      {/* Modal con Gráficos interactivos de Recharts y exportación a CSV */}
+      <FinanceChartsModal
+        isOpen={showChartsModal}
+        onClose={() => setShowChartsModal(false)}
+        summary={summary}
+        noteTitle={plainText.split('\n')[0] || 'Finanzas'}
+      />
     </div>
   )
 }

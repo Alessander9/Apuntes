@@ -15,6 +15,7 @@ import {
   Maximize2,
   Minimize2,
   Share2,
+  History,
 } from 'lucide-react'
 import type { Note } from '@/types/note.types'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -23,7 +24,9 @@ import { useThemeStore, type EditorFont, type EditorWidth } from '@/stores/theme
 import { usePinDialogStore } from '@/stores/pinDialog.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
-import { downloadMarkdownFile } from '@/lib/utils'
+import { ExportNoteModal } from './ExportNoteModal'
+import { VersionHistoryModal } from './VersionHistoryModal'
+import type { NoteVersion } from '@/services/history.service'
 
 interface NoteActionsProps {
   note: Note
@@ -39,6 +42,8 @@ export function NoteActions({ note }: NoteActionsProps) {
     restoreFromTrash,
     deletePermanently,
     moveNoteToFolder,
+    updateNoteLocal,
+    saveNoteRemote,
   } = useWorkspaceStore()
   const { confirm } = useConfirmStore()
   const {
@@ -54,9 +59,22 @@ export function NoteActions({ note }: NoteActionsProps) {
 
   const [showFolderMenu, setShowFolderMenu] = useState(false)
   const [showStyleMenu, setShowStyleMenu] = useState(false)
+  const [showExportModal, setShowExportModal] = useState(false)
+  const [showHistoryModal, setShowHistoryModal] = useState(false)
 
   const currentFolder = folders.find((f) => f.id === note.folder_id)
   const noteTitle = note.title.trim() || 'Sin título'
+
+  const handleRestoreVersion = async (version: NoteVersion) => {
+    updateNoteLocal(note.id, {
+      title: version.title,
+      content: version.content,
+    })
+    await saveNoteRemote(note.id, {
+      title: version.title,
+      content: version.content,
+    })
+  }
 
   const handleDuplicate = async () => {
     await duplicateNote(note)
@@ -329,10 +347,19 @@ export function NoteActions({ note }: NoteActionsProps) {
             )}
           </button>
 
-          {/* Exportar Markdown */}
+          {/* Historial de Versiones (Time Machine) */}
           <button
-            onClick={() => downloadMarkdownFile(note.title, note.content)}
-            title="Exportar nota como Markdown (.md)"
+            onClick={() => setShowHistoryModal(true)}
+            title="Historial de versiones y puntos de control (Time Machine)"
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+          >
+            <History className="h-4 w-4" />
+          </button>
+
+          {/* Exportar Multiformato (PDF, Markdown, HTML) */}
+          <button
+            onClick={() => setShowExportModal(true)}
+            title="Exportar nota (PDF, Markdown, HTML)"
             className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-600 dark:hover:text-slate-200 transition-colors"
           >
             <Download className="h-4 w-4" />
@@ -357,6 +384,21 @@ export function NoteActions({ note }: NoteActionsProps) {
           </button>
         </>
       )}
+
+      {/* Modal de Exportación Profesional Multiformato */}
+      <ExportNoteModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        note={note}
+      />
+
+      {/* Modal de Historial de Versiones (Time Machine) */}
+      <VersionHistoryModal
+        isOpen={showHistoryModal}
+        onClose={() => setShowHistoryModal(false)}
+        note={note}
+        onRestore={handleRestoreVersion}
+      />
     </div>
   )
 }

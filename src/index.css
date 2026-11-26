@@ -136,3 +136,56 @@ body {
     margin-right: 0 !important;
   }
 }
+
+/* Estilos profesionales de impresión y exportación a PDF */
+@media print {
+  @page {
+    margin: 1.5cm;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+  }
+
+  /* Ocultar elementos de la interfaz interactiva */
+  aside,
+  header,
+  nav,
+  .sidebar,
+  [role="separator"],
+  button,
+  .no-print,
+  .ProseMirror-dropcursor,
+  .sticky {
+    display: none !important;
+  }
+
+  /* Mostrar y expandir el contenido limpio de la nota */
+  main,
+  .print-area {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .tiptap {
+    color: #0f172a !important;
+  }
+
+  img {
+    max-width: 100% !important;
+    page-break-inside: avoid;
+  }
+
+  h1, h2, h3 {
+    page-break-after: avoid;
+    color: #0f172a !important;
+  }
+}
+

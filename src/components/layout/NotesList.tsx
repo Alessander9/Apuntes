@@ -11,6 +11,11 @@ import {
   Pin,
   Users,
   Share2,
+  LayoutGrid,
+  Columns3,
+  Rows3,
+  List,
+  Sparkles,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
@@ -18,6 +23,8 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
 import { NoteSearch } from '@/components/notes/NoteSearch'
 import { NoteItem } from '@/components/notes/NoteItem'
+import { NotesKanbanBoard } from '@/components/notes/NotesKanbanBoard'
+import { TemplatePickerModal } from '@/components/notes/TemplatePickerModal'
 import { FolderIconBadge } from '@/components/folders/folderConstants'
 import type { NoteSortBy } from '@/types/note.types'
 
@@ -33,12 +40,16 @@ export function NotesList() {
     deletePermanently,
     sortBy,
     setSortBy,
+    viewMode,
+    setViewMode,
   } = useWorkspaceStore()
   const { confirm } = useConfirmStore()
   const { isSidebarCollapsed, toggleSidebar } = useThemeStore()
   const { openShareFolder } = useShareModalStore()
 
   const [showSortMenu, setShowSortMenu] = useState(false)
+  const [showViewMenu, setShowViewMenu] = useState(false)
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
 
   const filteredNotes = getFilteredNotes()
 
@@ -203,6 +214,91 @@ export function NotesList() {
             )}
           </div>
 
+          {/* Selector de modo de vista (Lista, Tarjetas, Kanban, Compacta) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowViewMenu(!showViewMenu)}
+              title="Cambiar vista (Lista, Tarjetas, Kanban, Compacta)"
+              className="rounded-lg p-1.5 text-gray-400 dark:text-slate-500 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-700 dark:hover:text-slate-200 transition-colors"
+            >
+              {viewMode === 'list' && <List className="h-3.5 w-3.5" />}
+              {viewMode === 'cards' && <LayoutGrid className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />}
+              {viewMode === 'kanban' && <Columns3 className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />}
+              {viewMode === 'compact' && <Rows3 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            </button>
+
+            {showViewMenu && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setShowViewMenu(false)}
+                />
+                <div className="absolute right-0 z-30 mt-1 w-44 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 py-1.5 shadow-xl text-xs">
+                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                    Modo de vista
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('list')
+                      setShowViewMenu(false)
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/70"
+                  >
+                    <div className="flex items-center gap-2">
+                      <List className="h-3.5 w-3.5" />
+                      <span>Lista Estándar</span>
+                    </div>
+                    {viewMode === 'list' && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('cards')
+                      setShowViewMenu(false)
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/70"
+                  >
+                    <div className="flex items-center gap-2">
+                      <LayoutGrid className="h-3.5 w-3.5 text-blue-500" />
+                      <span>Tarjetas / Galería</span>
+                    </div>
+                    {viewMode === 'cards' && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('kanban')
+                      setShowViewMenu(false)
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/70"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Columns3 className="h-3.5 w-3.5 text-purple-500" />
+                      <span>Tablero Kanban</span>
+                    </div>
+                    {viewMode === 'kanban' && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('compact')
+                      setShowViewMenu(false)
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700/70"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Rows3 className="h-3.5 w-3.5 text-emerald-500" />
+                      <span>Lista Compacta</span>
+                    </div>
+                    {viewMode === 'compact' && <Check className="h-3.5 w-3.5 text-blue-600" />}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
           {filter.type === 'trash' ? (
             filteredNotes.length > 0 && (
               <button
@@ -213,14 +309,24 @@ export function NotesList() {
               </button>
             )
           ) : (
-            <button
-              onClick={handleCreate}
-              title="Crear nueva nota"
-              className="flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-700 transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Nota</span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={handleCreate}
+                title="Crear nueva nota en blanco"
+                className="flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-700 transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Nota</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsTemplateModalOpen(true)}
+                title="Crear nota desde plantilla (Finanzas, Proyecto, Minuta, Ideas)"
+                className="p-1 rounded-lg text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/40 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -230,55 +336,99 @@ export function NotesList() {
         <NoteSearch />
       </div>
 
-      {/* Lista de notas */}
-      <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1.5">
-        {filteredNotes.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 text-center text-gray-400 dark:text-slate-500 p-4">
-            <p className="text-xs font-medium">No hay notas aquí</p>
-            {filter.type !== 'trash' && (
-              <button
-                onClick={handleCreate}
-                className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                Crear una nota ahora
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            {pinnedNotes.length > 0 && (
-              <div className="space-y-1.5 pb-2">
-                <div className="flex items-center gap-1 px-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                  <Pin className="h-2.5 w-2.5 rotate-45" />
-                  <span>Fijadas ({pinnedNotes.length})</span>
-                </div>
-                {pinnedNotes.map((note) => (
-                  <NoteItem
-                    key={note.id}
-                    note={note}
-                    isActive={note.id === activeNoteId}
-                    onSelect={() => setActiveNoteId(note.id)}
-                  />
-                ))}
-                {regularNotes.length > 0 && (
-                  <div className="px-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
-                    Otras notas
+      {/* Si está en modo Kanban, mostrar el tablero */}
+      {viewMode === 'kanban' ? (
+        <div className="flex-1 overflow-hidden">
+          <NotesKanbanBoard
+            notes={filteredNotes}
+            folders={folders}
+            activeNoteId={activeNoteId}
+            onSelectNote={(id) => {
+              setActiveNoteId(id)
+              setMobileView('editor')
+            }}
+          />
+        </div>
+      ) : (
+        /* Lista de notas según modo (list, cards, compact) */
+        <div
+          className={`flex-1 overflow-y-auto px-3 pb-3 ${
+            viewMode === 'cards'
+              ? 'grid grid-cols-1 gap-2.5 content-start'
+              : viewMode === 'compact'
+              ? 'space-y-1'
+              : 'space-y-1.5'
+          }`}
+        >
+          {filteredNotes.length === 0 ? (
+            <div className="col-span-full flex flex-col items-center justify-center h-48 text-center text-gray-400 dark:text-slate-500 p-4">
+              <p className="text-xs font-medium">No hay notas aquí</p>
+              {filter.type !== 'trash' && (
+                <button
+                  onClick={handleCreate}
+                  className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  Crear una nota ahora
+                </button>
+              )}
+            </div>
+          ) : (
+            <>
+              {pinnedNotes.length > 0 && (
+                <div
+                  className={`${
+                    viewMode === 'cards'
+                      ? 'col-span-full grid grid-cols-1 gap-2.5 pb-2'
+                      : 'space-y-1 pb-2'
+                  }`}
+                >
+                  <div className="col-span-full flex items-center gap-1 px-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                    <Pin className="h-2.5 w-2.5 rotate-45" />
+                    <span>Fijadas ({pinnedNotes.length})</span>
                   </div>
-                )}
-              </div>
-            )}
+                  {pinnedNotes.map((note) => (
+                    <NoteItem
+                      key={note.id}
+                      note={note}
+                      isActive={note.id === activeNoteId}
+                      onSelect={() => {
+                        setActiveNoteId(note.id)
+                        setMobileView('editor')
+                      }}
+                      variant={viewMode}
+                    />
+                  ))}
+                  {regularNotes.length > 0 && (
+                    <div className="col-span-full px-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-slate-500">
+                      Otras notas
+                    </div>
+                  )}
+                </div>
+              )}
 
-            {regularNotes.map((note) => (
-              <NoteItem
-                key={note.id}
-                note={note}
-                isActive={note.id === activeNoteId}
-                onSelect={() => setActiveNoteId(note.id)}
-              />
-            ))}
-          </>
-        )}
-      </div>
+              {regularNotes.map((note) => (
+                <NoteItem
+                  key={note.id}
+                  note={note}
+                  isActive={note.id === activeNoteId}
+                  onSelect={() => {
+                    setActiveNoteId(note.id)
+                    setMobileView('editor')
+                  }}
+                  variant={viewMode}
+                />
+              ))}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Modal para elegir plantillas rápidas */}
+      <TemplatePickerModal
+        isOpen={isTemplateModalOpen}
+        onClose={() => setIsTemplateModalOpen(false)}
+        onSelectTemplate={(tmpl) => createNote(currentFolder?.id, tmpl)}
+      />
     </div>
   )
 }

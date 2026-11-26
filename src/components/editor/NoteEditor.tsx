@@ -12,6 +12,8 @@ import { EditorToolbar } from './EditorToolbar'
 import { CustomImage } from './CustomImageExtension'
 import { CustomTaskItem } from './CustomTaskExtension'
 import { CalculatorExtension } from './CalculatorExtension'
+import { CalloutExtension } from './CalloutExtension'
+import { ToggleExtension } from './ToggleExtension'
 import { SlashCommandMenu } from './SlashCommandMenu'
 import { ImageLightbox } from './ImageLightbox'
 import { GiphyPickerModal } from './GiphyPickerModal'
@@ -35,7 +37,7 @@ const ACCENT_DOTS = [
 export function NoteEditor({ note }: NoteEditorProps) {
   const { updateNoteLocal, saveNoteRemote, setNoteTags, setNoteColor, setNoteCover } =
     useWorkspaceStore()
-  const { editorFont, editorWidth } = useThemeStore()
+  const { editorFont, editorWidth, isFocusMode } = useThemeStore()
   const { isOpen, src, alt, closeLightbox } = useLightboxStore()
 
   const [title, setTitle] = useState(note.title)
@@ -103,6 +105,8 @@ export function NoteEditor({ note }: NoteEditorProps) {
       }),
       CustomTaskItem,
       CalculatorExtension,
+      CalloutExtension,
+      ToggleExtension,
       Placeholder.configure({
         placeholder:
           'Escribe tus ideas, presiona "/" para insertar bloques rápidos o pega imágenes...',
@@ -280,7 +284,11 @@ export function NoteEditor({ note }: NoteEditorProps) {
           }
         }}
         className={`flex-1 overflow-y-auto px-6 py-6 md:px-12 md:py-8 mx-auto w-full cursor-text transition-all ${
-          editorWidth === 'wide' ? 'max-w-full' : 'max-w-4xl'
+          editorWidth === 'wide'
+            ? 'max-w-full'
+            : isFocusMode
+            ? 'max-w-3xl'
+            : 'max-w-4xl'
         }`}
       >
         {/* Banner / Portada de la nota (GIF o Imagen) */}
