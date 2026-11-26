@@ -1,12 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 
-interface BeforeInstallPromptEvent extends Event {
+export interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[]
   readonly userChoice: Promise<{
     outcome: 'accepted' | 'dismissed'
     platform: string
   }>
   prompt(): Promise<void>
+}
+
+declare global {
+  interface Window {
+    __pwaInstallPrompt?: BeforeInstallPromptEvent | null
+  }
 }
 
 function getInitialStandalone(): boolean {
@@ -24,14 +30,27 @@ function getInitialIOS(): boolean {
   return /iphone|ipad|ipod/.test(ua) && !(window as unknown as { MSStream?: unknown }).MSStream
 }
 
+function getStoredPrompt(): BeforeInstallPromptEvent | null {
+  if (typeof window !== 'undefined' && window.__pwaInstallPrompt) {
+    return window.__pwaInstallPrompt
+  }
+  return null
+}
+
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(getStoredPrompt)
   const [isStandalone, setIsStandalone] = useState<boolean>(getInitialStandalone)
   const [isInstalled, setIsInstalled] = useState<boolean>(getInitialStandalone)
   const [isIOS] = useState<boolean>(getInitialIOS)
 
   useEffect(() => {
-    // Listen for display-mode changes
+    const syncGlobalPrompt = () => {
+      if (typeof window !== 'undefined' && window.__pwaInstallPrompt) {
+        setDeferredPrompt(window.__pwaInstallPrompt)
+      }
+    }
+
+    // Escuchar cambios de display-mode (standalone)
     const mediaQuery = window.matchMedia('(display-mode: standalone)')
     const handleDisplayModeChange = (e: MediaQueryListEvent) => {
       setIsStandalone(e.matches)
@@ -41,45 +60,65 @@ export function usePWAInstall() {
     }
     mediaQuery.addEventListener('change', handleDisplayModeChange)
 
-    // Listen for beforeinstallprompt event (Chrome, Edge, Android browsers)
+    // Capturar evento beforeinstallprompt nativo del navegador
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault()
-      setDeferredPrompt(e as BeforeInstallPromptEvent)
+      const promptEvent = e as BeforeInstallPromptEvent
+      if (typeof window !== 'undefined') {
+        window.__pwaInstallPrompt = promptEvent
+      }
+      setDeferredPrompt(promptEvent)
     }
 
-    // Listen for appinstalled event
+    // Escuchar cuando la app ya fue instalada
     const handleAppInstalled = () => {
       setIsInstalled(true)
+      setIsStandalone(true)
       setDeferredPrompt(null)
+      if (typeof window !== 'undefined') {
+        window.__pwaInstallPrompt = null
+      }
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+    window.addEventListener('pwa-prompt-ready', syncGlobalPrompt)
     window.addEventListener('appinstalled', handleAppInstalled)
 
     return () => {
       mediaQuery.removeEventListener('change', handleDisplayModeChange)
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+      window.removeEventListener('pwa-prompt-ready', syncGlobalPrompt)
       window.removeEventListener('appinstalled', handleAppInstalled)
     }
   }, [])
 
-  const promptInstall = async (): Promise<'accepted' | 'dismissed' | 'manual'> => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt()
-      const choice = await deferredPrompt.userChoice
-      if (choice.outcome === 'accepted') {
-        setIsInstalled(true)
+  const promptInstall = useCallback(async (): Promise<'accepted' | 'dismissed' | 'manual'> => {
+    const prompt = deferredPrompt || (typeof window !== 'undefined' ? window.__pwaInstallPrompt : null)
+
+    if (prompt) {
+      try {
+        await prompt.prompt()
+        const choice = await prompt.userChoice
+        if (choice.outcome === 'accepted') {
+          setIsInstalled(true)
+          setIsStandalone(true)
+        }
+        setDeferredPrompt(null)
+        if (typeof window !== 'undefined') {
+          window.__pwaInstallPrompt = null
+        }
+        return choice.outcome
+      } catch (err) {
+        console.warn('[PWA] Error al invocar promptInstall:', err)
       }
-      setDeferredPrompt(null)
-      return choice.outcome
     }
 
     return 'manual'
-  }
+  }, [deferredPrompt])
 
   return {
     canInstall: !isStandalone && (Boolean(deferredPrompt) || isIOS),
-    isInstallableDirectly: Boolean(deferredPrompt),
+    isInstallableDirectly: Boolean(deferredPrompt || (typeof window !== 'undefined' && window.__pwaInstallPrompt)),
     isIOS,
     isInstalled,
     isStandalone,
