@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import type { Note } from '@/types/note.types'
 import {
   History,
@@ -32,6 +32,21 @@ export function VersionHistoryModal({
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
 
+  // Cerrar al presionar la tecla Escape
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
+
+  if (!isOpen) return null
+
   const activeId = selectedVersionId || (versions.length > 0 ? versions[0].id : null)
   const selectedVersion = versions.find((v) => v.id === activeId) || null
   const selectedText = selectedVersion ? extractPlainText(selectedVersion.content) : ''
@@ -48,26 +63,34 @@ export function VersionHistoryModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-3xl rounded-2xl border border-gray-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl transition-all max-h-[85vh] flex flex-col">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl rounded-2xl border border-border bg-surface-card p-5 shadow-2xl transition-all max-h-[85vh] flex flex-col text-foreground"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-between pb-3 border-b border-border shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-500/10 text-purple-500">
               <History className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-gray-800 dark:text-slate-100">
+              <h2 className="text-sm font-bold text-foreground">
                 Historial de Versiones (Time Machine)
               </h2>
-              <p className="text-[11px] text-gray-500 dark:text-slate-400 truncate max-w-sm">
+              <p className="text-[11px] text-muted-foreground truncate max-w-sm">
                 "{note.title || 'Sin título'}" • {versions.length} puntos de control guardados
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Cerrar modal"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
@@ -158,15 +181,15 @@ export function VersionHistoryModal({
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
+        <div className="flex items-center justify-between pt-3 border-t border-border shrink-0">
+          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             <AlertCircle className="h-3.5 w-3.5" />
             <span>Al restaurar una versión, se creará un nuevo punto de control para que nunca pierdas datos.</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl px-4 py-1.5 text-xs font-semibold text-gray-600 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+            className="rounded-xl px-4 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-hover transition-colors"
           >
             Cerrar
           </button>
