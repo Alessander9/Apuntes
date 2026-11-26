@@ -129,11 +129,15 @@ export function NoteActions({ note }: NoteActionsProps) {
               className="flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
             >
               {currentFolder ? (
-                <FolderIconBadge
-                  iconId={currentFolder.icon}
-                  className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: currentFolder.color || '#64748b' }}
-                />
+                currentFolder.cover_url ? (
+                  <img src={currentFolder.cover_url} alt="" className="h-3.5 w-3.5 rounded-xs object-cover shrink-0" />
+                ) : (
+                  <FolderIconBadge
+                    iconId={currentFolder.icon}
+                    className="h-3.5 w-3.5 shrink-0"
+                    style={{ color: currentFolder.color || '#64748b' }}
+                  />
+                )
               ) : (
                 <FolderIcon className="h-3.5 w-3.5 text-gray-400 shrink-0" />
               )}
@@ -171,11 +175,15 @@ export function NoteActions({ note }: NoteActionsProps) {
                       className="flex w-full items-center justify-between px-3 py-1.5 text-gray-700 dark:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700"
                     >
                       <div className="flex items-center gap-2 truncate">
-                        <FolderIconBadge
-                          iconId={f.icon}
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: f.color || '#64748b' }}
-                        />
+                        {f.cover_url ? (
+                          <img src={f.cover_url} alt="" className="h-3.5 w-3.5 rounded-xs object-cover shrink-0" />
+                        ) : (
+                          <FolderIconBadge
+                            iconId={f.icon}
+                            className="h-3.5 w-3.5 shrink-0"
+                            style={{ color: f.color || '#64748b' }}
+                          />
+                        )}
                         <span className="truncate">{f.name}</span>
                       </div>
                       {note.folder_id === f.id && (

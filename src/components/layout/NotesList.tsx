@@ -124,11 +124,17 @@ export function NotesList() {
 
           <div className="flex items-center gap-2 min-w-0">
             {currentFolder ? (
-              <FolderIconBadge
-                iconId={currentFolder.icon}
-                className="h-4 w-4 shrink-0 transition-colors"
-                style={{ color: iconColor }}
-              />
+              currentFolder.cover_url ? (
+                <div className="h-5 w-5 shrink-0 overflow-hidden rounded-md border border-gray-200/80 dark:border-slate-700 bg-gray-100 dark:bg-slate-800 shadow-xs">
+                  <img src={currentFolder.cover_url} alt="" className="h-full w-full object-cover" />
+                </div>
+              ) : (
+                <FolderIconBadge
+                  iconId={currentFolder.icon}
+                  className="h-4 w-4 shrink-0 transition-colors"
+                  style={{ color: iconColor }}
+                />
+              )
             ) : (
               <Icon className="h-4 w-4 shrink-0 transition-colors" style={{ color: iconColor }} />
             )}

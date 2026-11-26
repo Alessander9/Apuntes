@@ -250,6 +250,7 @@ export function FolderItem({
         initialName={folder.name}
         initialIcon={folder.icon || 'folder'}
         initialColor={folder.color || '#3b82f6'}
+        initialCoverUrl={folder.cover_url || null}
         title="Editar Carpeta"
       />
 
