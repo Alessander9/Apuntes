@@ -6,6 +6,25 @@ export type EditorWidth = 'normal' | 'wide'
 
 const THEME_STORAGE_KEY = 'apuntes_theme_mode'
 const EDITOR_PREFS_KEY = 'apuntes_editor_prefs'
+const SIDEBAR_WIDTH_KEY = 'apuntes_sidebar_width'
+export const DEFAULT_SIDEBAR_WIDTH = 240
+export const MIN_SIDEBAR_WIDTH = 180
+export const MAX_SIDEBAR_WIDTH = 480
+
+function getInitialSidebarWidth(): number {
+  try {
+    const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY)
+    if (saved) {
+      const parsed = parseInt(saved, 10)
+      if (!isNaN(parsed) && parsed >= MIN_SIDEBAR_WIDTH && parsed <= MAX_SIDEBAR_WIDTH) {
+        return parsed
+      }
+    }
+  } catch {
+    // ignorar
+  }
+  return DEFAULT_SIDEBAR_WIDTH
+}
 
 function getInitialTheme(): ThemeMode {
   try {
@@ -48,6 +67,7 @@ interface ThemeState {
   isSidebarCollapsed: boolean
   isFocusMode: boolean
   isCommandPaletteOpen: boolean
+  sidebarWidth: number
 
   toggleTheme: () => void
   setTheme: (theme: ThemeMode) => void
@@ -57,6 +77,8 @@ interface ThemeState {
   setEditorWidth: (width: EditorWidth) => void
   toggleSidebar: () => void
   setSidebarCollapsed: (collapsed: boolean) => void
+  setSidebarWidth: (width: number) => void
+  resetSidebarWidth: () => void
   toggleFocusMode: () => void
   setFocusMode: (focus: boolean) => void
   setCommandPaletteOpen: (open: boolean) => void
@@ -73,6 +95,7 @@ export const useThemeStore = create<ThemeState>((set, get) => {
     isSidebarCollapsed: false,
     isFocusMode: false,
     isCommandPaletteOpen: false,
+    sidebarWidth: getInitialSidebarWidth(),
 
     initTheme: () => {
       const current = get().theme
@@ -120,6 +143,25 @@ export const useThemeStore = create<ThemeState>((set, get) => {
 
     toggleSidebar: () => set((s) => ({ isSidebarCollapsed: !s.isSidebarCollapsed })),
     setSidebarCollapsed: (isSidebarCollapsed) => set({ isSidebarCollapsed }),
+
+    setSidebarWidth: (sidebarWidth) => {
+      const clamped = Math.min(Math.max(sidebarWidth, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH)
+      set({ sidebarWidth: clamped })
+      try {
+        localStorage.setItem(SIDEBAR_WIDTH_KEY, String(clamped))
+      } catch {
+        // ignorar
+      }
+    },
+
+    resetSidebarWidth: () => {
+      set({ sidebarWidth: DEFAULT_SIDEBAR_WIDTH })
+      try {
+        localStorage.setItem(SIDEBAR_WIDTH_KEY, String(DEFAULT_SIDEBAR_WIDTH))
+      } catch {
+        // ignorar
+      }
+    },
 
     toggleFocusMode: () => set((s) => ({ isFocusMode: !s.isFocusMode })),
     setFocusMode: (isFocusMode) => set({ isFocusMode }),
