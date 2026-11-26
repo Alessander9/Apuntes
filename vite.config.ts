@@ -96,6 +96,12 @@ export default defineConfig(({ mode }) => {
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
             },
           ],
+          related_applications: [
+            {
+              platform: 'webapp',
+              url: '/manifest.webmanifest',
+            },
+          ],
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
