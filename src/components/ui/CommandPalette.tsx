@@ -15,6 +15,7 @@ import {
   Users,
   LogIn,
   Palette,
+  X,
 } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -50,6 +51,10 @@ export function CommandPalette() {
     createNote,
     setFilter,
     setActiveNoteId,
+    activeNoteId,
+    openNoteIds,
+    closeActiveNote,
+    closeAllNotes,
   } = useWorkspaceStore()
   const { openJoinModal } = useShareModalStore()
 
@@ -71,6 +76,36 @@ export function CommandPalette() {
           setCommandPaletteOpen(false)
         },
       },
+      ...(activeNoteId
+        ? [
+            {
+              id: 'act-close-note',
+              category: 'Acciones rápidas' as const,
+              label: 'Cerrar nota actual',
+              subtitle: 'Esc',
+              icon: <X className="h-4 w-4 text-gray-500" />,
+              onSelect: () => {
+                closeActiveNote()
+                setCommandPaletteOpen(false)
+              },
+            },
+          ]
+        : []),
+      ...(openNoteIds.length > 1
+        ? [
+            {
+              id: 'act-close-all-notes',
+              category: 'Acciones rápidas' as const,
+              label: 'Cerrar todas las notas abiertas',
+              subtitle: `${openNoteIds.length} pestañas abiertas`,
+              icon: <X className="h-4 w-4 text-red-500" />,
+              onSelect: () => {
+                closeAllNotes()
+                setCommandPaletteOpen(false)
+              },
+            },
+          ]
+        : []),
       {
         id: 'act-join-collab',
         category: 'Acciones rápidas',
@@ -275,6 +310,10 @@ export function CommandPalette() {
     setFilter,
     setActiveNoteId,
     openJoinModal,
+    activeNoteId,
+    openNoteIds,
+    closeActiveNote,
+    closeAllNotes,
   ])
 
   useEffect(() => {

@@ -47,7 +47,7 @@ export const useWorkspaceStore = create<WorkspaceState>((...a) => ({
       if (!currentActiveId && notes.length > 0) {
         const firstActive = notes.find((n) => !n.is_deleted)
         if (firstActive) {
-          set({ activeNoteId: firstActive.id })
+          set({ activeNoteId: firstActive.id, openNoteIds: [firstActive.id] })
         }
       }
 

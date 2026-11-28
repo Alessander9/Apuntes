@@ -11,9 +11,15 @@ let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null
 export interface NotesSlice {
   notes: Note[]
   activeNoteId: string | null
+  openNoteIds: string[]
   syncStatus: SyncStatus
 
   setActiveNoteId: (id: string | null) => void
+  openNote: (id: string) => void
+  closeNote: (id: string) => void
+  closeActiveNote: () => void
+  closeAllNotes: () => void
+  closeOtherNotes: (id: string) => void
   setSyncStatus: (status: SyncStatus) => void
   createNote: (folderId?: string | null, template?: { title: string; content: JSONContent }) => Promise<Note>
   updateNoteLocal: (id: string, updates: Partial<Note>) => void
@@ -32,6 +38,7 @@ export interface NotesSlice {
   moveNoteToFolder: (noteId: string, folderId: string | null) => Promise<void>
   getActiveNote: () => Note | null
   getFilteredNotes: () => Note[]
+  getOpenNotes: () => Note[]
 }
 
 export const createNotesSlice: StateCreator<
@@ -42,6 +49,7 @@ export const createNotesSlice: StateCreator<
 > = (set, get) => ({
   notes: [],
   activeNoteId: null,
+  openNoteIds: [],
   syncStatus: 'idle',
 
   setActiveNoteId: (activeNoteId) => {
@@ -62,7 +70,100 @@ export const createNotesSlice: StateCreator<
           .catch((e) => console.warn('Error al hacer flush de nota saliente:', e))
       }
     }
-    set({ activeNoteId, mobileView: activeNoteId ? 'editor' : 'list' })
+
+    let nextOpen = get().openNoteIds
+    if (activeNoteId && !nextOpen.includes(activeNoteId)) {
+      nextOpen = [...nextOpen, activeNoteId]
+    }
+
+    set({
+      activeNoteId,
+      openNoteIds: nextOpen,
+      mobileView: activeNoteId ? 'editor' : 'list',
+    })
+  },
+
+  openNote: (id) => {
+    get().setActiveNoteId(id)
+  },
+
+  closeNote: (id) => {
+    const prevActiveId = get().activeNoteId
+    if (saveDebounceTimer && prevActiveId === id) {
+      clearTimeout(saveDebounceTimer)
+      saveDebounceTimer = null
+      const noteToSave = get().notes.find((n) => n.id === id)
+      if (noteToSave) {
+        notesService
+          .updateNote(id, {
+            title: noteToSave.title,
+            content: noteToSave.content,
+            folder_id: noteToSave.folder_id,
+            is_favorite: noteToSave.is_favorite,
+            is_deleted: noteToSave.is_deleted,
+          })
+          .catch((e) => console.warn('Error al hacer flush de nota cerrada:', e))
+      }
+    }
+
+    const currentOpen = get().openNoteIds
+    const nextOpen = currentOpen.filter((noteId) => noteId !== id)
+
+    if (get().activeNoteId === id) {
+      const closedIndex = currentOpen.indexOf(id)
+      const nextActiveId =
+        nextOpen.length > 0
+          ? nextOpen[Math.min(closedIndex, nextOpen.length - 1)] || nextOpen[0]
+          : null
+
+      set({
+        openNoteIds: nextOpen,
+        activeNoteId: nextActiveId,
+        mobileView: nextActiveId ? 'editor' : 'list',
+      })
+    } else {
+      set({ openNoteIds: nextOpen })
+    }
+  },
+
+  closeActiveNote: () => {
+    const activeId = get().activeNoteId
+    if (activeId) {
+      get().closeNote(activeId)
+    }
+  },
+
+  closeAllNotes: () => {
+    const prevActiveId = get().activeNoteId
+    if (saveDebounceTimer && prevActiveId) {
+      clearTimeout(saveDebounceTimer)
+      saveDebounceTimer = null
+      const noteToSave = get().notes.find((n) => n.id === prevActiveId)
+      if (noteToSave) {
+        notesService
+          .updateNote(prevActiveId, {
+            title: noteToSave.title,
+            content: noteToSave.content,
+            folder_id: noteToSave.folder_id,
+            is_favorite: noteToSave.is_favorite,
+            is_deleted: noteToSave.is_deleted,
+          })
+          .catch((e) => console.warn('Error al hacer flush de notas cerradas:', e))
+      }
+    }
+    set({
+      openNoteIds: [],
+      activeNoteId: null,
+      mobileView: 'list',
+    })
+  },
+
+  closeOtherNotes: (id) => {
+    set({
+      openNoteIds: [id],
+      activeNoteId: id,
+      mobileView: 'editor',
+    })
   },
 
   setSyncStatus: (syncStatus) => set({ syncStatus }),
@@ -83,6 +184,9 @@ export const createNotesSlice: StateCreator<
     })
     set((state) => ({
       notes: [newNote, ...state.notes],
+      openNoteIds: state.openNoteIds.includes(newNote.id)
+        ? state.openNoteIds
+        : [...state.openNoteIds, newNote.id],
       activeNoteId: newNote.id,
       mobileView: 'editor',
       syncStatus: 'saved',
@@ -188,6 +292,9 @@ export const createNotesSlice: StateCreator<
     const duplicated = await notesService.duplicateNote(note)
     set((state) => ({
       notes: [duplicated, ...state.notes],
+      openNoteIds: state.openNoteIds.includes(duplicated.id)
+        ? state.openNoteIds
+        : [...state.openNoteIds, duplicated.id],
       activeNoteId: duplicated.id,
       mobileView: 'editor',
       syncStatus: 'saved',
@@ -221,13 +328,9 @@ export const createNotesSlice: StateCreator<
 
   moveToTrash: async (id) => {
     get().updateNoteLocal(id, { is_deleted: true })
+    get().closeNote(id)
     try {
       await notesService.moveToTrash(id)
-      const currentActive = get().activeNoteId
-      if (currentActive === id) {
-        const available = get().notes.filter((n) => !n.is_deleted && n.id !== id)
-        set({ activeNoteId: available[0]?.id || null })
-      }
     } catch {
       get().updateNoteLocal(id, { is_deleted: false })
     }
@@ -243,11 +346,11 @@ export const createNotesSlice: StateCreator<
   },
 
   deletePermanently: async (id) => {
+    get().closeNote(id)
     try {
       await notesService.deletePermanently(id)
       set((state) => ({
         notes: state.notes.filter((n) => n.id !== id),
-        activeNoteId: state.activeNoteId === id ? null : state.activeNoteId,
       }))
     } catch (err: unknown) {
       console.error('Error al eliminar definitivamente:', err)
@@ -262,6 +365,14 @@ export const createNotesSlice: StateCreator<
   getActiveNote: () => {
     const { notes, activeNoteId } = get()
     return notes.find((n) => n.id === activeNoteId) || null
+  },
+
+  getOpenNotes: () => {
+    const { notes, openNoteIds } = get()
+    const map = new Map(notes.map((n) => [n.id, n]))
+    return openNoteIds
+      .map((id) => map.get(id))
+      .filter((n): n is Note => Boolean(n && !n.is_deleted))
   },
 
   getFilteredNotes: () => {

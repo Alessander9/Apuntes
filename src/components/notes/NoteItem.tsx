@@ -14,6 +14,7 @@ import {
   Palette,
   Share2,
   Users,
+  X,
 } from 'lucide-react'
 import type { Note } from '@/types/note.types'
 import {
@@ -94,6 +95,8 @@ export function NoteItem({
     folders,
     searchQuery,
     unlockedNoteIds,
+    openNoteIds,
+    closeNote,
   } = useWorkspaceStore()
   const { confirm } = useConfirmStore()
   const { openContextMenu } = useContextMenuStore()
@@ -184,6 +187,17 @@ export function NoteItem({
         iconColor: '#3b82f6',
         onClick: () => onSelect(),
       },
+      ...(openNoteIds.includes(note.id)
+        ? [
+            {
+              id: 'close-note-tab',
+              label: 'Cerrar nota / pestaña',
+              Icon: X,
+              iconColor: '#94a3b8',
+              onClick: () => closeNote(note.id),
+            },
+          ]
+        : []),
       {
         id: 'share-note',
         label: 'Compartir nota colaborativa...',

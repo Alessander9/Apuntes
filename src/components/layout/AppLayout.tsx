@@ -14,8 +14,17 @@ import { ShareModal } from '@/components/collaboration/ShareModal'
 import { InstallPwaBanner } from '@/components/pwa/InstallPwaBanner'
 
 export function AppLayout() {
-  const { fetchInitialData, mobileView, setMobileView, createNote, isLoading, errorMessage, viewMode } =
-    useWorkspaceStore()
+  const {
+    fetchInitialData,
+    mobileView,
+    setMobileView,
+    createNote,
+    isLoading,
+    errorMessage,
+    viewMode,
+    activeNoteId,
+    closeActiveNote,
+  } = useWorkspaceStore()
   const {
     initTheme,
     isSidebarCollapsed,
@@ -133,6 +142,8 @@ export function AppLayout() {
       } else if (e.key === 'Escape') {
         if (isFocusMode) {
           toggleFocusMode()
+        } else if (activeNoteId) {
+          closeActiveNote()
         } else if (mobileView === 'editor') {
           setMobileView('list')
         }
@@ -149,6 +160,8 @@ export function AppLayout() {
     toggleSidebar,
     toggleFocusMode,
     isFocusMode,
+    activeNoteId,
+    closeActiveNote,
   ])
 
   return (

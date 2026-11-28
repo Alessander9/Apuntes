@@ -10,12 +10,14 @@ import {
   CheckSquare,
   PanelLeftOpen,
   Users,
+  X,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useShareModalStore } from '@/stores/shareModal.store'
 import { NoteActions } from '@/components/notes/NoteActions'
 import { NoteEditor } from '@/components/editor/NoteEditor'
+import { NoteTabsBar } from './NoteTabsBar'
 import { getNoteStats, formatDate } from '@/lib/utils'
 import type { Note } from '@/types/note.types'
 
@@ -82,6 +84,7 @@ export function EditorPanel() {
     syncStatus,
     setMobileView,
     createNote,
+    closeActiveNote,
     unlockedNoteIds,
     onlinePeers,
   } = useWorkspaceStore()
@@ -91,22 +94,30 @@ export function EditorPanel() {
 
   if (!activeNote) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-surface-app p-6 text-center text-muted-foreground transition-colors">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-50 dark:bg-slate-800 border border-gray-100 dark:border-slate-700 mb-4 shadow-sm">
-          <FileText className="h-8 w-8 text-gray-300 dark:text-slate-600" />
+      <div className="flex h-full w-full flex-col bg-surface-app transition-colors">
+        <NoteTabsBar />
+        <div className="flex flex-1 flex-col items-center justify-center p-6 text-center text-muted-foreground">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-card border border-border mb-4 shadow-sm">
+            <FileText className="h-8 w-8 text-muted-foreground/60" />
+          </div>
+          <h2 className="text-base font-semibold text-foreground">
+            Ninguna nota seleccionada
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground max-w-xs leading-relaxed">
+            Selecciona una nota de la lista para abrirla, o presiona{' '}
+            <kbd className="rounded bg-surface-hover border border-border px-1.5 py-0.5 text-[10px] text-foreground font-mono">
+              Ctrl+K
+            </kbd>{' '}
+            para buscar o crear una nueva.
+          </p>
+          <button
+            type="button"
+            onClick={() => createNote()}
+            className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 transition-colors cursor-pointer"
+          >
+            Crear nueva nota
+          </button>
         </div>
-        <h2 className="text-base font-semibold text-gray-700 dark:text-slate-200">
-          Ninguna nota seleccionada
-        </h2>
-        <p className="mt-1 text-xs text-gray-400 dark:text-slate-400 max-w-xs leading-relaxed">
-          Selecciona una nota de la lista o presiona <kbd className="rounded bg-gray-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px]">Ctrl+K</kbd> para buscar o crear una nueva.
-        </p>
-        <button
-          onClick={() => createNote()}
-          className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-blue-700 transition-colors"
-        >
-          Crear nueva nota
-        </button>
       </div>
     )
   }
@@ -119,8 +130,11 @@ export function EditorPanel() {
 
   return (
     <div className="flex h-full w-full flex-col bg-surface-app transition-colors">
+      {/* Barra de Pestañas de Notas Abiertas */}
+      <NoteTabsBar />
+
       {/* Top Bar / Header de la Nota */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-gray-100 dark:border-slate-800 px-3 sm:px-4 py-2">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto border-b border-border px-3 sm:px-4 py-2">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Volver a la lista en móvil */}
           <button
@@ -188,8 +202,20 @@ export function EditorPanel() {
           )}
         </div>
 
-        {/* Acciones de Nota */}
-        <NoteActions note={activeNote} />
+        {/* Acciones de Nota y botón de Cerrar */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <NoteActions note={activeNote} />
+          <div className="h-4 w-[1px] bg-border mx-0.5" />
+          <button
+            type="button"
+            onClick={closeActiveNote}
+            title="Cerrar nota (Esc)"
+            aria-label="Cerrar nota actual"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {/* Cuerpo o Pantalla de Bloqueo PIN */}
