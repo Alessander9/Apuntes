@@ -130,6 +130,11 @@ export function NoteItem({
     togglePin(note)
   }
 
+  const handleCloseClick = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    closeNote(note.id)
+  }
+
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -359,6 +364,17 @@ export function NoteItem({
         <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-400 dark:text-slate-500">
           <span>{formatDate(note.updated_at)}</span>
           {note.is_favorite && <Star className="h-3 w-3 text-amber-400 fill-amber-400" />}
+          {(isActive || openNoteIds.includes(note.id)) && (
+            <button
+              type="button"
+              onClick={handleCloseClick}
+              title="Cerrar nota"
+              aria-label="Cerrar nota"
+              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
         </div>
       </div>
     )
@@ -393,12 +409,26 @@ export function NoteItem({
               </span>
             )}
             {!note.is_deleted && (
-              <button
-                onClick={handleFavoriteClick}
-                className="absolute top-1.5 right-1.5 rounded-full p-1 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform"
-              >
-                <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
-              </button>
+              <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                {(isActive || openNoteIds.includes(note.id)) && (
+                  <button
+                    type="button"
+                    onClick={handleCloseClick}
+                    title="Cerrar nota"
+                    aria-label="Cerrar nota"
+                    className="rounded-full p-1 bg-black/50 backdrop-blur-xs text-white/90 hover:text-white hover:bg-black/80 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleFavoriteClick}
+                  className="rounded-full p-1 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform cursor-pointer"
+                >
+                  <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -413,11 +443,24 @@ export function NoteItem({
                   <HighlightText text={noteTitle} query={searchQuery} />
                 </h3>
               </div>
-              {!activeThumbnail && !note.is_deleted && (
-                <button onClick={handleFavoriteClick} className="p-0.5 shrink-0">
-                  <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500 text-amber-500' : 'text-gray-300 dark:text-slate-600'}`} />
-                </button>
-              )}
+              <div className="flex items-center gap-1 shrink-0">
+                {(isActive || openNoteIds.includes(note.id)) && (
+                  <button
+                    type="button"
+                    onClick={handleCloseClick}
+                    title="Cerrar nota"
+                    aria-label="Cerrar nota"
+                    className="p-0.5 rounded text-gray-400 dark:text-slate-500 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                {!activeThumbnail && !note.is_deleted && (
+                  <button type="button" onClick={handleFavoriteClick} className="p-0.5 cursor-pointer">
+                    <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500 text-amber-500' : 'text-gray-300 dark:text-slate-600'}`} />
+                  </button>
+                )}
+              </div>
             </div>
 
             <p className="text-[11px] text-gray-500 dark:text-slate-400 line-clamp-2 leading-relaxed mb-2">
@@ -489,33 +532,52 @@ export function NoteItem({
             </h3>
           </div>
 
-          {/* Acciones rápidas (Fijar y Favorito) cuando no hay imagen */}
-          {!note.is_deleted && !activeThumbnail && (
-            <div className="flex items-center gap-0.5 shrink-0">
+          {/* Acciones rápidas (Cerrar nota, Fijar y Favorito) */}
+          <div className="flex items-center gap-0.5 shrink-0">
+            {(isActive || openNoteIds.includes(note.id)) && (
               <button
-                onClick={handlePinClick}
-                title={note.is_pinned ? 'Desfijar nota' : 'Fijar arriba'}
-                className={`p-0.5 rounded hover:scale-110 transition-all ${
-                  note.is_pinned
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                type="button"
+                onClick={handleCloseClick}
+                title="Cerrar nota (deseleccionar)"
+                aria-label="Cerrar nota"
+                className={`p-0.5 rounded transition-all cursor-pointer ${
+                  isActive
+                    ? 'text-blue-600 dark:text-blue-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+                    : 'text-gray-400 hover:text-red-600 dark:hover:text-red-400 opacity-100 md:opacity-0 md:group-hover:opacity-100'
                 }`}
               >
-                <Pin className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" />
               </button>
-              <button
-                onClick={handleFavoriteClick}
-                title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-                className={`p-0.5 rounded hover:scale-110 transition-all ${
-                  note.is_favorite
-                    ? 'text-amber-500 fill-amber-500'
-                    : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
-                }`}
-              >
-                <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500' : ''}`} />
-              </button>
-            </div>
-          )}
+            )}
+            {!note.is_deleted && !activeThumbnail && (
+              <>
+                <button
+                  type="button"
+                  onClick={handlePinClick}
+                  title={note.is_pinned ? 'Desfijar nota' : 'Fijar arriba'}
+                  className={`p-0.5 rounded hover:scale-110 transition-all cursor-pointer ${
+                    note.is_pinned
+                      ? 'text-blue-600 dark:text-blue-400'
+                      : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                  }`}
+                >
+                  <Pin className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFavoriteClick}
+                  title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                  className={`p-0.5 rounded hover:scale-110 transition-all cursor-pointer ${
+                    note.is_favorite
+                      ? 'text-amber-500 fill-amber-500'
+                      : 'text-gray-300 dark:text-slate-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 hover:text-gray-500 dark:hover:text-slate-400'
+                  }`}
+                >
+                  <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500' : ''}`} />
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
         <p
@@ -589,16 +651,30 @@ export function NoteItem({
             )}
           </div>
 
-          {/* Botón de favorito cuando hay imagen a la derecha */}
-          {!note.is_deleted && (
-            <button
-              onClick={handleFavoriteClick}
-              title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-              className="absolute top-1 right-1 rounded-full p-0.5 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform"
-            >
-              <Star className={`h-3 w-3 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
-            </button>
-          )}
+          {/* Botones de acción cuando hay imagen a la derecha */}
+          <div className="absolute top-1 right-1 flex items-center gap-0.5">
+            {(isActive || openNoteIds.includes(note.id)) && (
+              <button
+                type="button"
+                onClick={handleCloseClick}
+                title="Cerrar nota"
+                aria-label="Cerrar nota"
+                className="rounded-full p-0.5 bg-black/60 backdrop-blur-xs text-white/90 hover:text-white hover:bg-red-600 transition-colors cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+            {!note.is_deleted && (
+              <button
+                type="button"
+                onClick={handleFavoriteClick}
+                title={note.is_favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                className="rounded-full p-0.5 bg-black/40 backdrop-blur-xs hover:scale-110 transition-transform cursor-pointer"
+              >
+                <Star className={`h-3 w-3 ${note.is_favorite ? 'fill-amber-400 text-amber-400' : 'text-white/80'}`} />
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

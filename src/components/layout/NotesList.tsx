@@ -16,6 +16,7 @@ import {
   Rows3,
   List,
   Sparkles,
+  X,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
@@ -34,6 +35,7 @@ export function NotesList() {
     folders,
     activeNoteId,
     setActiveNoteId,
+    closeActiveNote,
     createNote,
     getFilteredNotes,
     setMobileView,
@@ -310,6 +312,18 @@ export function NotesList() {
             )
           ) : (
             <div className="flex items-center gap-1">
+              {activeNoteId && (
+                <button
+                  type="button"
+                  onClick={() => closeActiveNote()}
+                  title="Cerrar nota activa actual (Esc)"
+                  aria-label="Cerrar nota activa"
+                  className="flex items-center gap-1 rounded-lg border border-border bg-surface-card px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors shadow-2xs cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Cerrar</span>
+                </button>
+              )}
               <button
                 onClick={handleCreate}
                 title="Crear nueva nota en blanco"
@@ -344,8 +358,12 @@ export function NotesList() {
             folders={folders}
             activeNoteId={activeNoteId}
             onSelectNote={(id) => {
-              setActiveNoteId(id)
-              setMobileView('editor')
+              if (id === activeNoteId) {
+                closeActiveNote()
+              } else {
+                setActiveNoteId(id)
+                setMobileView('editor')
+              }
             }}
           />
         </div>
@@ -392,8 +410,12 @@ export function NotesList() {
                       note={note}
                       isActive={note.id === activeNoteId}
                       onSelect={() => {
-                        setActiveNoteId(note.id)
-                        setMobileView('editor')
+                        if (note.id === activeNoteId) {
+                          closeActiveNote()
+                        } else {
+                          setActiveNoteId(note.id)
+                          setMobileView('editor')
+                        }
                       }}
                       variant={viewMode}
                     />
@@ -412,8 +434,12 @@ export function NotesList() {
                   note={note}
                   isActive={note.id === activeNoteId}
                   onSelect={() => {
-                    setActiveNoteId(note.id)
-                    setMobileView('editor')
+                    if (note.id === activeNoteId) {
+                      closeActiveNote()
+                    } else {
+                      setActiveNoteId(note.id)
+                      setMobileView('editor')
+                    }
                   }}
                   variant={viewMode}
                 />
