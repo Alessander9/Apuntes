@@ -17,6 +17,7 @@ import {
   List,
   Sparkles,
   X,
+  Layers,
 } from 'lucide-react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
 import { useConfirmStore } from '@/stores/confirm.store'
@@ -32,10 +33,13 @@ import type { NoteSortBy } from '@/types/note.types'
 export function NotesList() {
   const {
     filter,
+    setFilter,
     folders,
     activeNoteId,
     setActiveNoteId,
     closeActiveNote,
+    closeAllNotes,
+    openNoteIds,
     createNote,
     getFilteredNotes,
     setMobileView,
@@ -62,7 +66,11 @@ export function NotesList() {
   const currentFolder =
     filter.type === 'folder' ? folders.find((f) => f.id === filter.folderId) : null
 
-  if (filter.type === 'favorites') {
+  if (filter.type === 'open') {
+    title = 'Notas abiertas'
+    Icon = Layers
+    iconColor = '#3b82f6'
+  } else if (filter.type === 'favorites') {
     title = 'Favoritos'
     Icon = Star
     iconColor = '#eab308'
@@ -312,7 +320,18 @@ export function NotesList() {
             )
           ) : (
             <div className="flex items-center gap-1">
-              {activeNoteId && (
+              {filter.type === 'open' && openNoteIds.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => closeAllNotes()}
+                  title="Cerrar todas las notas abiertas de la columna"
+                  aria-label="Cerrar todas las notas abiertas"
+                  className="flex items-center gap-1 rounded-lg border border-border bg-surface-card px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-hover hover:text-red-500 transition-colors shadow-2xs cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Cerrar todas</span>
+                </button>
+              ) : activeNoteId ? (
                 <button
                   type="button"
                   onClick={() => closeActiveNote()}
@@ -323,7 +342,7 @@ export function NotesList() {
                   <X className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Cerrar</span>
                 </button>
-              )}
+              ) : null}
               <button
                 onClick={handleCreate}
                 title="Crear nueva nota en blanco"
@@ -344,6 +363,44 @@ export function NotesList() {
           )}
         </div>
       </div>
+
+      {/* Selector rápido: Notas Abiertas vs Todas / Carpeta */}
+      {filter.type !== 'trash' && (
+        <div className="px-3 pt-2">
+          <div className="flex items-center rounded-xl bg-surface-card p-1 border border-border shadow-2xs text-xs font-medium">
+            <button
+              type="button"
+              onClick={() => setFilter({ type: 'open' })}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg transition-all cursor-pointer ${
+                filter.type === 'open'
+                  ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-surface-hover/60'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Abiertas ({openNoteIds.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (filter.type === 'open') {
+                  setFilter({ type: 'all' })
+                }
+              }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg transition-all cursor-pointer ${
+                filter.type !== 'open'
+                  ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-surface-hover/60'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span className="truncate max-w-[120px]">
+                {currentFolder ? currentFolder.name : 'Todas'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Buscador */}
       <div className="p-3">
@@ -379,15 +436,37 @@ export function NotesList() {
           }`}
         >
           {filteredNotes.length === 0 ? (
-            <div className="col-span-full flex flex-col items-center justify-center h-48 text-center text-gray-400 dark:text-slate-500 p-4">
-              <p className="text-xs font-medium">No hay notas aquí</p>
-              {filter.type !== 'trash' && (
-                <button
-                  onClick={handleCreate}
-                  className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  Crear una nota ahora
-                </button>
+            <div className="col-span-full flex flex-col items-center justify-center h-52 text-center text-muted-foreground p-4">
+              {filter.type === 'open' ? (
+                <>
+                  <div className="h-10 w-10 rounded-2xl bg-surface-card border border-border flex items-center justify-center text-muted-foreground/60 mb-2.5 shadow-2xs">
+                    <Layers className="h-5 w-5" />
+                  </div>
+                  <p className="text-xs font-semibold text-foreground">No tienes notas abiertas</p>
+                  <p className="text-[11px] text-muted-foreground mt-1 max-w-[210px] leading-relaxed">
+                    Tus notas siguen seguras en sus respectivas carpetas y proyectos.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFilter({ type: 'all' })}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-card px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-surface-hover transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <FileText className="h-3 w-3" />
+                    <span>Ver todas las notas</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs font-medium">No hay notas aquí</p>
+                  {filter.type !== 'trash' && (
+                    <button
+                      onClick={handleCreate}
+                      className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      Crear una nota ahora
+                    </button>
+                  )}
+                </>
               )}
             </div>
           ) : (

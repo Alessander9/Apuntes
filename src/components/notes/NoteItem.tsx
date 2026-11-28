@@ -84,6 +84,8 @@ export function NoteItem({
   onDragStart,
 }: NoteItemProps) {
   const {
+    filter,
+    setFilter,
     toggleFavorite,
     togglePin,
     setNoteColor,
@@ -133,6 +135,9 @@ export function NoteItem({
   const handleCloseClick = (e: React.MouseEvent) => {
     e.stopPropagation()
     closeNote(note.id)
+    if (filter.type === 'all') {
+      setFilter({ type: 'open' })
+    }
   }
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -196,10 +201,15 @@ export function NoteItem({
         ? [
             {
               id: 'close-note-tab',
-              label: 'Cerrar nota / pestaña',
+              label: 'Cerrar nota de la columna',
               Icon: X,
               iconColor: '#94a3b8',
-              onClick: () => closeNote(note.id),
+              onClick: () => {
+                closeNote(note.id)
+                if (filter.type === 'all') {
+                  setFilter({ type: 'open' })
+                }
+              },
             },
           ]
         : []),

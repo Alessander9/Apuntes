@@ -14,6 +14,7 @@ import {
   LogIn,
   X,
   Palette,
+  Layers,
 } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -31,6 +32,8 @@ export function Sidebar() {
     setFilter,
     notes,
     folders,
+    openNoteIds,
+    closeAllNotes,
     createNote,
     toggleFavorite,
     deletePermanently,
@@ -66,6 +69,36 @@ export function Sidebar() {
     return Boolean(n.is_shared || pf?.is_shared)
   })
   const trashNotes = notes.filter((n) => n.is_deleted)
+
+  const handleOpenNotesContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    openContextMenu(
+      e.clientX,
+      e.clientY,
+      [
+        {
+          id: 'open-open-notes',
+          label: 'Ver notas abiertas',
+          Icon: Layers,
+          badge: `${openNoteIds.length}`,
+          onClick: () => setFilter({ type: 'open' }),
+        },
+        ...(openNoteIds.length > 0
+          ? [
+              {
+                id: 'close-all-open',
+                label: 'Cerrar todas las notas abiertas',
+                Icon: X,
+                dividerBefore: true,
+                onClick: () => closeAllNotes(),
+              },
+            ]
+          : []),
+      ],
+      'Notas abiertas'
+    )
+  }
 
   const handleAllContextMenu = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -311,6 +344,34 @@ export function Sidebar() {
         <div className="px-2.5 py-1 text-xs font-semibold tracking-wider text-gray-400 dark:text-slate-500 uppercase">
           Biblioteca
         </div>
+
+        <button
+          onClick={() => setFilter({ type: 'open' })}
+          onContextMenu={handleOpenNotesContextMenu}
+          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
+            filter.type === 'open'
+              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
+              : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Layers
+              className={`h-4 w-4 ${
+                filter.type === 'open' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'
+              }`}
+            />
+            <span>Notas abiertas</span>
+          </div>
+          <span
+            className={`text-xs px-1.5 py-0.2 rounded-full font-medium ${
+              openNoteIds.length > 0
+                ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300'
+                : 'text-gray-400 dark:text-slate-500'
+            }`}
+          >
+            {openNoteIds.length}
+          </span>
+        </button>
 
         <button
           onClick={() => setFilter({ type: 'all' })}

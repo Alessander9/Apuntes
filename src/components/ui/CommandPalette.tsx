@@ -16,6 +16,7 @@ import {
   LogIn,
   Palette,
   X,
+  Layers,
 } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme.store'
 import { useWorkspaceStore } from '@/stores/workspace.store'
@@ -207,6 +208,16 @@ export function CommandPalette() {
         icon: <Sun className="h-4 w-4 text-amber-500" />,
         onSelect: () => {
           setPalette('light')
+          setCommandPaletteOpen(false)
+        },
+      },
+      {
+        id: 'act-open-notes',
+        category: 'Acciones rápidas',
+        label: `Ver Notas abiertas (${openNoteIds.length})`,
+        icon: <Layers className="h-4 w-4 text-blue-500" />,
+        onSelect: () => {
+          setFilter({ type: 'open' })
           setCommandPaletteOpen(false)
         },
       },

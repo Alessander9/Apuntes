@@ -376,7 +376,7 @@ export const createNotesSlice: StateCreator<
   },
 
   getFilteredNotes: () => {
-    const { notes, folders, filter, searchQuery, sortBy } = get()
+    const { notes, folders, filter, searchQuery, sortBy, openNoteIds } = get()
 
     let filtered = notes.filter((n) => {
       if (filter.type === 'trash') {
@@ -384,6 +384,9 @@ export const createNotesSlice: StateCreator<
       }
       if (n.is_deleted) return false
 
+      if (filter.type === 'open') {
+        return openNoteIds.includes(n.id)
+      }
       if (filter.type === 'favorites') {
         return n.is_favorite
       }

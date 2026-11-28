@@ -56,6 +56,7 @@ export type NotesViewMode = 'list' | 'cards' | 'compact' | 'kanban'
 
 export type NoteFilter = 
   | { type: 'all' }
+  | { type: 'open' }
   | { type: 'favorites' }
   | { type: 'shared' }
   | { type: 'trash' }
