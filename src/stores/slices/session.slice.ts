@@ -41,7 +41,7 @@ export const createSessionSlice: StateCreator<
   [],
   SessionSlice
 > = (set) => ({
-  filter: { type: 'all' },
+  filter: { type: 'open' },
   searchQuery: '',
   sortBy: 'updated_desc',
   unlockedNoteIds: [],

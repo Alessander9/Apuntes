@@ -384,7 +384,7 @@ export const createNotesSlice: StateCreator<
       }
       if (n.is_deleted) return false
 
-      if (filter.type === 'open') {
+      if (filter.type === 'open' || filter.type === 'all') {
         return openNoteIds.includes(n.id)
       }
       if (filter.type === 'favorites') {

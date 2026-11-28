@@ -221,16 +221,7 @@ export function CommandPalette() {
           setCommandPaletteOpen(false)
         },
       },
-      {
-        id: 'act-all',
-        category: 'Acciones rápidas',
-        label: 'Ir a Todas las notas',
-        icon: <FileText className="h-4 w-4 text-gray-500" />,
-        onSelect: () => {
-          setFilter({ type: 'all' })
-          setCommandPaletteOpen(false)
-        },
-      },
+
       {
         id: 'act-favs',
         category: 'Acciones rápidas',

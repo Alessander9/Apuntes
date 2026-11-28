@@ -135,9 +135,6 @@ export function NoteItem({
   const handleCloseClick = (e: React.MouseEvent) => {
     e.stopPropagation()
     closeNote(note.id)
-    if (filter.type === 'all') {
-      setFilter({ type: 'open' })
-    }
   }
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -374,17 +371,15 @@ export function NoteItem({
         <div className="flex items-center gap-1.5 shrink-0 text-[10px] text-gray-400 dark:text-slate-500">
           <span>{formatDate(note.updated_at)}</span>
           {note.is_favorite && <Star className="h-3 w-3 text-amber-400 fill-amber-400" />}
-          {(isActive || openNoteIds.includes(note.id)) && (
-            <button
-              type="button"
-              onClick={handleCloseClick}
-              title="Cerrar nota"
-              aria-label="Cerrar nota"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleCloseClick}
+            title="Cerrar nota (quitar de la columna)"
+            aria-label="Cerrar nota"
+            className="p-1 rounded text-gray-400 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       </div>
     )
@@ -420,17 +415,15 @@ export function NoteItem({
             )}
             {!note.is_deleted && (
               <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
-                {(isActive || openNoteIds.includes(note.id)) && (
-                  <button
-                    type="button"
-                    onClick={handleCloseClick}
-                    title="Cerrar nota"
-                    aria-label="Cerrar nota"
-                    className="rounded-full p-1 bg-black/50 backdrop-blur-xs text-white/90 hover:text-white hover:bg-black/80 transition-colors cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleCloseClick}
+                  title="Cerrar nota (quitar de la columna)"
+                  aria-label="Cerrar nota"
+                  className="rounded-full p-1 bg-black/60 backdrop-blur-xs text-white/90 hover:text-white hover:bg-red-600 transition-colors cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
                 <button
                   type="button"
                   onClick={handleFavoriteClick}
@@ -454,17 +447,15 @@ export function NoteItem({
                 </h3>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                {(isActive || openNoteIds.includes(note.id)) && (
-                  <button
-                    type="button"
-                    onClick={handleCloseClick}
-                    title="Cerrar nota"
-                    aria-label="Cerrar nota"
-                    className="p-0.5 rounded text-gray-400 dark:text-slate-500 hover:text-gray-700 dark:hover:text-slate-200 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={handleCloseClick}
+                  title="Cerrar nota (quitar de la columna)"
+                  aria-label="Cerrar nota"
+                  className="p-1 rounded text-gray-400 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
                 {!activeThumbnail && !note.is_deleted && (
                   <button type="button" onClick={handleFavoriteClick} className="p-0.5 cursor-pointer">
                     <Star className={`h-3.5 w-3.5 ${note.is_favorite ? 'fill-amber-500 text-amber-500' : 'text-gray-300 dark:text-slate-600'}`} />
@@ -542,23 +533,17 @@ export function NoteItem({
             </h3>
           </div>
 
-          {/* Acciones rápidas (Cerrar nota, Fijar y Favorito) */}
-          <div className="flex items-center gap-0.5 shrink-0">
-            {(isActive || openNoteIds.includes(note.id)) && (
-              <button
-                type="button"
-                onClick={handleCloseClick}
-                title="Cerrar nota (deseleccionar)"
-                aria-label="Cerrar nota"
-                className={`p-0.5 rounded transition-all cursor-pointer ${
-                  isActive
-                    ? 'text-blue-600 dark:text-blue-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
-                    : 'text-gray-400 hover:text-red-600 dark:hover:text-red-400 opacity-100 md:opacity-0 md:group-hover:opacity-100'
-                }`}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
+          {/* Botón Cerrar nota y Acciones rápidas */}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={handleCloseClick}
+              title="Cerrar nota (quitar de la columna)"
+              aria-label="Cerrar nota"
+              className="p-1 rounded-md text-gray-400 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
             {!note.is_deleted && !activeThumbnail && (
               <>
                 <button

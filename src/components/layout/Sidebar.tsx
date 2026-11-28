@@ -1,5 +1,4 @@
 import {
-  FileText,
   Star,
   Trash2,
   LogOut,
@@ -61,7 +60,6 @@ export function Sidebar() {
     }
   }, [isPaletteMenuOpen])
 
-  const allNotes = notes.filter((n) => !n.is_deleted)
   const favoriteNotes = notes.filter((n) => !n.is_deleted && n.is_favorite)
   const sharedNotes = notes.filter((n) => {
     if (n.is_deleted) return false
@@ -97,36 +95,6 @@ export function Sidebar() {
           : []),
       ],
       'Notas abiertas'
-    )
-  }
-
-  const handleAllContextMenu = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    openContextMenu(
-      e.clientX,
-      e.clientY,
-      [
-        {
-          id: 'open-all',
-          label: 'Ver todas las notas',
-          Icon: FileText,
-          badge: `${allNotes.length}`,
-          onClick: () => setFilter({ type: 'all' }),
-        },
-        {
-          id: 'create-note-all',
-          label: 'Crear nueva nota',
-          Icon: Plus,
-          iconColor: '#2563eb',
-          dividerBefore: true,
-          onClick: async () => {
-            setFilter({ type: 'all' })
-            await createNote(null)
-          },
-        },
-      ],
-      'Todas las notas'
     )
   }
 
@@ -349,7 +317,7 @@ export function Sidebar() {
           onClick={() => setFilter({ type: 'open' })}
           onContextMenu={handleOpenNotesContextMenu}
           className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
-            filter.type === 'open'
+            filter.type === 'open' || filter.type === 'all'
               ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold'
               : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
           }`}
@@ -357,7 +325,7 @@ export function Sidebar() {
           <div className="flex items-center gap-2">
             <Layers
               className={`h-4 w-4 ${
-                filter.type === 'open' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'
+                filter.type === 'open' || filter.type === 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'
               }`}
             />
             <span>Notas abiertas</span>
@@ -370,28 +338,6 @@ export function Sidebar() {
             }`}
           >
             {openNoteIds.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setFilter({ type: 'all' })}
-          onContextMenu={handleAllContextMenu}
-          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
-            filter.type === 'all'
-              ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-              : 'text-gray-600 dark:text-slate-300 hover:bg-gray-100/80 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <FileText
-              className={`h-4 w-4 ${
-                filter.type === 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 dark:text-slate-500'
-              }`}
-            />
-            <span>Todas</span>
-          </div>
-          <span className="text-xs text-gray-400 dark:text-slate-500 font-normal">
-            {allNotes.length}
           </span>
         </button>
 

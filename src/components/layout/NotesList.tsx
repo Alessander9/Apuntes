@@ -4,7 +4,6 @@ import {
   Menu,
   Trash2,
   Star,
-  FileText,
   PanelLeftOpen,
   ArrowUpDown,
   Check,
@@ -60,17 +59,13 @@ export function NotesList() {
   const filteredNotes = getFilteredNotes()
 
   // Determinar el título y el ícono de la vista actual
-  let title = 'Todas las notas'
-  let Icon = FileText
-  let iconColor = '#6b7280'
+  let title = 'Notas abiertas'
+  let Icon = Layers
+  let iconColor = '#3b82f6'
   const currentFolder =
     filter.type === 'folder' ? folders.find((f) => f.id === filter.folderId) : null
 
-  if (filter.type === 'open') {
-    title = 'Notas abiertas'
-    Icon = Layers
-    iconColor = '#3b82f6'
-  } else if (filter.type === 'favorites') {
+  if (filter.type === 'favorites') {
     title = 'Favoritos'
     Icon = Star
     iconColor = '#eab308'
@@ -364,41 +359,20 @@ export function NotesList() {
         </div>
       </div>
 
-      {/* Selector rápido: Notas Abiertas vs Todas / Carpeta */}
-      {filter.type !== 'trash' && (
-        <div className="px-3 pt-2">
-          <div className="flex items-center rounded-xl bg-surface-card p-1 border border-border shadow-2xs text-xs font-medium">
-            <button
-              type="button"
-              onClick={() => setFilter({ type: 'open' })}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg transition-all cursor-pointer ${
-                filter.type === 'open'
-                  ? 'bg-blue-600 text-white shadow-xs font-semibold'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-surface-hover/60'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>Abiertas ({openNoteIds.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (filter.type === 'open') {
-                  setFilter({ type: 'all' })
-                }
-              }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1 px-2 rounded-lg transition-all cursor-pointer ${
-                filter.type !== 'open'
-                  ? 'bg-blue-600 text-white shadow-xs font-semibold'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-surface-hover/60'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span className="truncate max-w-[120px]">
-                {currentFolder ? currentFolder.name : 'Todas'}
-              </span>
-            </button>
-          </div>
+      {/* Barra de navegación de carpeta actual si aplica */}
+      {currentFolder && (
+        <div className="flex items-center justify-between px-3.5 py-1.5 bg-surface-card border-b border-border text-xs">
+          <span className="text-muted-foreground truncate">
+            Carpeta: <strong className="text-foreground">{currentFolder.name}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilter({ type: 'open' })}
+            className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer shrink-0 ml-2"
+          >
+            <Layers className="h-3 w-3" />
+            <span>Ver abiertas ({openNoteIds.length})</span>
+          </button>
         </div>
       )}
 
@@ -443,16 +417,16 @@ export function NotesList() {
                     <Layers className="h-5 w-5" />
                   </div>
                   <p className="text-xs font-semibold text-foreground">No tienes notas abiertas</p>
-                  <p className="text-[11px] text-muted-foreground mt-1 max-w-[210px] leading-relaxed">
-                    Tus notas siguen seguras en sus respectivas carpetas y proyectos.
+                  <p className="text-[11px] text-muted-foreground mt-1 max-w-[240px] leading-relaxed">
+                    Tus notas están guardadas en sus carpetas. Selecciona una nota desde tus carpetas en la barra lateral para abrirla aquí.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setFilter({ type: 'all' })}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-card px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-surface-hover transition-colors shadow-2xs cursor-pointer"
+                    onClick={() => handleCreate()}
+                    className="mt-3.5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 transition-colors cursor-pointer"
                   >
-                    <FileText className="h-3 w-3" />
-                    <span>Ver todas las notas</span>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Crear nueva nota</span>
                   </button>
                 </>
               ) : (
